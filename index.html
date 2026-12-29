@@ -8,20 +8,20 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <style>body{margin:0}[hidden]{display:none!important}</style>
-<meta name="claude:search" content="Application de dessin au stylet pour iPad avec guides de perspective. On trace des arêtes pour placer autant de points de fuite que voulu, on dessine au crayon avec aimantation, sélection lasso, rotation du canevas, calques, courbes et export PNG.">
+<meta name="claude:search" content="Application de dessin au stylet pour iPad avec guides de perspective. On trace des arêtes pour placer autant de points de fuite que voulu, on dessine au crayon avec aimantation, sélection lasso avancée (remplacer, ajouter, soustraire, intersecter), rotation et quick pinch, scrub 3 doigts, calques, courbes et export PNG.">
 <style>
 :root{--bg:#d9dde2;--panel:#f4f5f7;--ink:#1b2430;--line:#c2c8d0;--accent:#1763c6;--on:#fff}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15181d;--panel:#232830;--ink:#e8ebf0;--line:#3b424d;--accent:#4c93f0;--on:#0b1220;color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#15181d;--panel:#232830;--ink:#e8ebf0;--line:#3b424d;--accent:#4c93f0;--on:#0b1220;color-scheme:dark}
-html,body{height:100%;overflow:hidden}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 body{background:var(--bg);color:var(--ink);font:13px system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 button,select,input{font:inherit;color:inherit}
 button,select,input[type=number]{background:transparent;border:0;border-radius:10px;min-width:40px;height:40px;padding:0 8px;box-sizing:border-box}
 select,input[type=number]{border:1px solid var(--line)}
-button{display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button{display:inline-flex;align-items:center;justify-content:center;gap:6px}
 button.on{background:var(--accent);color:var(--on)}
 svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;pointer-events:none;flex:none}
-#stage{position:fixed;inset:0;overflow:hidden}
+#stage{position:fixed;inset:0;overflow:hidden;touch-action:none}
 #view{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 .float{position:fixed;background:var(--panel);border-radius:14px;box-shadow:0 2px 12px rgba(0,0,0,.18);padding:4px;display:flex;gap:2px;z-index:3}
 #tl{left:max(10px,env(safe-area-inset-left));top:calc(10px + env(safe-area-inset-top))}
@@ -35,7 +35,12 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 #menu button,#menu label{justify-content:flex-start;display:flex;align-items:center;gap:10px;height:42px;padding:0 10px}
 #menu input[type=file]{display:none}
 #side{right:max(10px,env(safe-area-inset-right));top:calc(66px + env(safe-area-inset-top));width:264px;max-height:calc(100% - 90px - env(safe-area-inset-top));overflow-y:auto;flex-direction:column;padding:8px}
-#trBar,#selBar{left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom))}
+#trBar,#selBar{left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 20px)}
+#selBar .sep{width:1px;height:24px;background:var(--line);align-self:center;margin:0 3px}
+#selBar button.mode-new.on{background:#1763c6;color:#fff}
+#selBar button.mode-add.on{background:#2f9e44;color:#fff}
+#selBar button.mode-sub.on{background:#e03131;color:#fff}
+#selBar button.mode-int.on{background:#9c36b5;color:#fff}
 #rotReset{left:50%;top:calc(10px + env(safe-area-inset-top));transform:translateX(-50%);font-variant-numeric:tabular-nums;padding:0 10px;gap:4px;z-index:4;align-items:center}
 @media (max-width:640px){#rotReset{top:calc(58px + env(safe-area-inset-top))}}
 #fsExit{right:max(10px,env(safe-area-inset-right));top:calc(10px + env(safe-area-inset-top));opacity:.45;z-index:7}
@@ -50,7 +55,7 @@ body.fs .float:not(#fsExit):not(#rotReset),body.fs #curveBox{display:none!import
 .box{background:var(--panel);border-radius:14px;padding:14px;max-width:340px;width:100%;max-height:92%;overflow:auto;display:flex;flex-direction:column;gap:8px}
 #curveBox{position:fixed;left:80px;bottom:12px;z-index:4;width:284px;box-shadow:0 2px 12px rgba(0,0,0,.25)}
 #curve{width:256px;height:256px;touch-action:none}
-#msg{position:fixed;left:50%;bottom:74px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 12px;border-radius:8px;z-index:9;width:max-content;max-width:80%}
+#msg{position:fixed;left:50%;bottom:74px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 12px;border-radius:8px;z-index:9;width:max-content;max-width:80%;pointer-events:none}
 </style>
 </head>
 <body>
@@ -97,12 +102,17 @@ body.fs .float:not(#fsExit):not(#rotReset),body.fs #curveBox{display:none!import
 </div>
 </aside>
 <div id="selBar" class="float" hidden>
-  <button id="sUndo" data-i="undo" aria-label="Retirer le dernier segment"></button>
-  <button id="sClose" class="on" data-i="check" aria-label="Fermer la sélection"></button>
-  <button id="sTr" data-i="move" aria-label="Transformer la sélection"></button>
-  <button id="sInv" data-i="invert" aria-label="Inverser la sélection"></button>
-  <button id="sErase" data-i="trash" aria-label="Effacer le contenu sélectionné"></button>
-  <button id="sClear" data-i="x" aria-label="Annuler / Désélectionner"></button>
+  <button id="sModeNew" class="mode-new on" data-i="selNew" aria-label="Remplacer la sélection" title="Remplacer la sélection"></button>
+  <button id="sModeAdd" class="mode-add" data-i="selAdd" aria-label="Ajouter à la sélection" title="Ajouter à la sélection"></button>
+  <button id="sModeSub" class="mode-sub" data-i="selSub" aria-label="Soustraire de la sélection" title="Soustraire de la sélection"></button>
+  <button id="sModeInt" class="mode-int" data-i="selInt" aria-label="Intersecter la sélection" title="Intersecter la sélection"></button>
+  <span id="sSep" class="sep"></span>
+  <button id="sUndo" data-i="undo" aria-label="Retirer le dernier segment" title="Retirer le dernier segment"></button>
+  <button id="sClose" class="on" data-i="check" aria-label="Valider le tracé" title="Valider le tracé"></button>
+  <button id="sTr" data-i="move" aria-label="Transformer la sélection" title="Transformer la sélection"></button>
+  <button id="sInv" data-i="invert" aria-label="Inverser la sélection" title="Inverser la sélection"></button>
+  <button id="sErase" data-i="trash" aria-label="Effacer le contenu sélectionné" title="Effacer le contenu sélectionné"></button>
+  <button id="sClear" data-i="x" aria-label="Annuler / Désélectionner" title="Annuler / Désélectionner"></button>
 </div>
 <div id="trBar" class="float" hidden><button id="tFlip" data-i="flip" aria-label="Miroir"></button><button id="tNo" data-i="x" aria-label="Annuler la transformation"></button><button id="tOk" class="on" data-i="check" aria-label="Valider"></button></div>
 <div id="curveBox" class="box" hidden>
@@ -137,10 +147,12 @@ body.fs .float:not(#fsExit):not(#rotReset),body.fs #curveBox{display:none!import
 const $=id=>document.getElementById(id), clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const view=$('view'), vx=view.getContext('2d');
 let W,H,layers=[],active=0,vps=[],nextId=1,tool='fin',snap=true,showGuides=true,forced=null,fs=false;
-const brush={fin:{size:4,op:100},gras:{size:28,op:80},gomme:{size:40,op:100}};
-let cam={x:0,y:0,s:1,r:0}, undo=[], redo=[];
+const brush={fin:{size:4,op:100},gras:{size:28,op:80},gomme:{size:40,op:70}};
+let cam={x:0,y:0,s:1,r:0}, camAnim=0, undo=[], redo=[];
 let stroke=document.createElement('canvas'), tmp=document.createElement('canvas'), sx, tx, sdata, amask;
-let selPts=[], selClosed=false, selInvert=false, selUndo=[], selHover=null, selClosingTap=false;
+let selMask=null, smx=null, selOverlay=null, sox=null, selWork=null, swx=null;
+let selHasMask=false, selMode='new', selPts=[], selUndo=[], selHover=null, selClosingTap=false;
+const SEL_COLORS={new:'#1763c6',add:'#2f9e44',sub:'#e03131',int:'#9c36b5'};
 let downloads=null; (async()=>{try{downloads=await window.claude?.use('downloads')}catch(e){}})();
 
 const I={menu:'M4 6h16M4 12h16M4 18h16',undo:'M9 7L4 12l5 5M4 12h10a6 6 0 016 6',redo:'M15 7l5 5-5 5M20 12H10a6 6 0 00-6 6',
@@ -152,25 +164,34 @@ layers:'M12 3l9 5-9 5-9-5zM3 13l9 5 9-5',new:'M6 3h8l5 5v13H6zM12 11v6M9 14h6',i
 save:'M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6',export:'M12 15V4M8 8l4-4 4 4M5 13v7h14v-7',fine:'M4 20l1-4L17 4l3 3L8 19zM14 7l3 3',
 fat:'M4 20l1-6L14 5l5 5-9 9zM5 14l5 5M11 8l5 5',eraser:'M8 20l-5-5L14 4l7 7-9 9zM8 10l7 7M12 20h9',
 lasso:'M4 10c0-3.5 3.6-6 8-6s8 2.5 8 6-3.6 6-8 6c-1.8 0-3.5-.4-4.8-1.2M8 15c-1 1.5-.8 3.5.5 5M7 14.5a1.5 1.5 0 103 0 1.5 1.5 0 00-3 0',
+selNew:'M5 5h14v14H5z',
+selAdd:'M3.5 9.5h11v11h-11zM17.5 3v6M14.5 6h6',
+selSub:'M3.5 9.5h11v11h-11zM14.5 6h6',
+selInt:'M4 4h11v11H4zM9 9h11v11H9zM9 12l3-3M9 15l6-6M12 15l3-3',
 invert:'M12 3a9 9 0 100 18 9 9 0 000-18zM12 3v18M12 7h7M12 11h8.8M12 15h8M12 19h5',
 move:'M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3',
 nodes:'M5 19L19 5M3 19a2 2 0 104 0 2 2 0 10-4 0M17 5a2 2 0 104 0 2 2 0 10-4 0',curves:'M4 4v16h16M5 18c8 0 4-12 14-12',plus:'M12 5v14M5 12h14',
 dup:'M9 9h11v11H9zM5 15H4V4h11v1',up:'M12 19V5M6 11l6-6 6 6',down:'M12 5v14M6 13l6 6 6-6',merge:'M12 3v11M7 9l5 5 5-5M5 20h14',trash:'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
 flip:'M12 3v18M9 7L3 17h6zM15 7l6 10h-6z',x:'M6 6l12 12M18 6L6 18',check:'M4 13l5 5L20 6',eye:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM9 12a3 3 0 106 0 3 3 0 10-6 0',
-eyeoff:'M3 3l18 18M6 7c-3 2-4 5-4 5s4 7 10 7c2 0 3-.500 4-1M10 5h2c6 0 10 7 10 7l-2 3',lock:'M6 11h12v10H6zM8 11V8a4 4 0 018 0v3',unlock:'M6 11h12v10H6zM8 11V8a4 4 0 018-1',
+eyeoff:'M3 3l18 18M6 7c-3 2-4 5-4 5s4 7 10 7c2 0 3-.5 4-1M10 5h2c6 0 10 7 10 7l-2 3',lock:'M6 11h12v10H6zM8 11V8a4 4 0 018 0v3',unlock:'M6 11h12v10H6zM8 11V8a4 4 0 018-1',
 target:'M5 12a7 7 0 1014 0 7 7 0 10-14 0M12 2v5M12 17v5M2 12h5M17 12h5',horizon:'M2 12h20M7 12a5 5 0 0110 0',line:'M4 20L16 8M18 2v8M14 6h8'};
 const icon=(n)=>{const w=document.createElement('span');w.innerHTML='<svg viewBox="0 0 24 24"><path d="'+I[n]+'"/></svg>';return w.firstChild};
 document.querySelectorAll('[data-i]').forEach(n=>n.prepend(icon(n.dataset.i)));
-function say(t){const m=$('msg');m.textContent=t;m.hidden=false;clearTimeout(say.t);say.t=setTimeout(()=>m.hidden=true,3500)}
+function say(t){const m=$('msg');m.textContent=t;m.hidden=false;clearTimeout(say.t);say.t=setTimeout(()=>m.hidden=true,3200)}
 function mk(){const c=document.createElement('canvas');c.width=W;c.height=H;return c}
 function layer(name){return{name,c:mk(),op:1,vis:true}}
 function setSize(w,h){
   W=w;H=h;stroke=mk();tmp=mk();sx=stroke.getContext('2d');tx=tmp.getContext('2d');
   sdata=sx.createImageData(W,H);amask=sdata.data;
+  clearSel();
 }
 function screenToDoc(sx0,sy0){
   const dx=(sx0-cam.x)/cam.s,dy=(sy0-cam.y)/cam.s,c=Math.cos(-cam.r),s=Math.sin(-cam.r);
   return{x:dx*c-dy*s,y:dx*s+dy*c};
+}
+function docToScreen(dx,dy,cm=cam){
+  const c=Math.cos(cm.r)*cm.s,s=Math.sin(cm.r)*cm.s;
+  return{x:cm.x+dx*c-dy*s,y:cm.y+dx*s+dy*c};
 }
 function updateRotBtn(){
   const deg=Math.round(((cam.r*180/Math.PI)%360+540)%360-180);
@@ -178,10 +199,45 @@ function updateRotBtn(){
   $('rotReset').hidden=!show;
   if(show)$('rotVal').textContent=deg+'°';
 }
+function stopCamAnim(){if(camAnim){cancelAnimationFrame(camAnim);camAnim=0}}
+function targetCamFor(mode){
+  const r=$('stage').getBoundingClientRect();
+  const s=mode==='cover'
+    ?Math.max(r.width/W,r.height/H)
+    :Math.min(r.width/W,r.height/H)*.92;
+  return{x:(r.width-W*s)/2,y:(r.height-H*s)/2,s,r:0};
+}
+function animateCam(mode){
+  stopCamAnim();
+  const from={x:cam.x,y:cam.y,s:cam.s,r:cam.r};
+  const to=targetCamFor(mode);
+  const cFrom=docToScreen(W/2,H/2,from);
+  const cTo=docToScreen(W/2,H/2,to);
+  const da=Math.atan2(Math.sin(to.r-from.r),Math.cos(to.r-from.r));
+  const t0=performance.now(),dur=180;
+  function tick(now){
+    const u=Math.min(1,(now-t0)/dur),e=1-Math.pow(1-u,3);
+    const cx=cFrom.x+(cTo.x-cFrom.x)*e,cy=cFrom.y+(cTo.y-cFrom.y)*e;
+    const s=from.s*Math.pow(to.s/Math.max(1e-6,from.s),e),ang=from.r+da*e;
+    const dc=Math.cos(ang)*s,ds=Math.sin(ang)*s;
+    cam.x=cx-(W/2*dc-H/2*ds);cam.y=cy-(W/2*ds+H/2*dc);cam.s=s;cam.r=ang;
+    if(u>=1){cam.x=to.x;cam.y=to.y;cam.s=to.s;cam.r=0;camAnim=0}
+    else camAnim=requestAnimationFrame(tick);
+    updateRotBtn();draw();
+  }
+  camAnim=requestAnimationFrame(tick);
+}
 function resetRot(){
+  stopCamAnim();
   const r=view.getBoundingClientRect(),cx=r.width/2,cy=r.height/2,da=-cam.r;
   const c=Math.cos(da),s=Math.sin(da),vx0=cam.x-cx,vy0=cam.y-cy;
   cam.x=cx+vx0*c-vy0*s;cam.y=cy+vx0*s+vy0*c;cam.r=0;
+  updateRotBtn();draw();
+}
+function fit(){
+  stopCamAnim();
+  const to=targetCamFor('fit');
+  cam.x=to.x;cam.y=to.y;cam.s=to.s;cam.r=0;
   updateRotBtn();draw();
 }
 function syncGuidesBtn(){
@@ -193,55 +249,148 @@ function syncGuidesBtn(){
 }
 function newDoc(w,h){
   setSize(w,h);layers=[layer('Croquis'),layer('Encrage')];active=0;vps=[];undo=[];redo=[];
-  showGuides=true;clearSel();syncGuidesBtn();fit();ui();dirty();
-}
-function fit(){
-  const r=$('stage').getBoundingClientRect();
-  cam.r=0;cam.s=Math.min(r.width/W,r.height/H)*.92;
-  cam.x=(r.width-W*cam.s)/2;cam.y=(r.height-H*cam.s)/2;
-  updateRotBtn();draw();
+  showGuides=true;syncGuidesBtn();fit();ui();dirty();
 }
 
-/* ---------- sélection (lasso main libre + traits droits) ---------- */
-const hasSel=()=>selClosed&&selPts.length>=3;
-function clipSel(c){
-  const p=new Path2D();
-  if(selInvert)p.rect(-1,-1,W+2,H+2);
-  p.moveTo(selPts[0].x,selPts[0].y);
-  for(let i=1;i<selPts.length;i++)p.lineTo(selPts[i].x,selPts[i].y);
-  p.closePath();
-  c.clip(p,'evenodd');
+/* ---------- sélection (masque composite + lasso main libre / traits droits) ---------- */
+function ensureSelCanvases(){
+  if(!selMask){selMask=document.createElement('canvas');smx=selMask.getContext('2d')}
+  if(!selOverlay){selOverlay=document.createElement('canvas');sox=selOverlay.getContext('2d')}
+  if(selMask.width!==W||selMask.height!==H){selMask.width=W;selMask.height=H}
+  if(selOverlay.width!==W||selOverlay.height!==H){selOverlay.width=W;selOverlay.height=H}
+}
+function ensureSelWork(){
+  if(!selWork){selWork=document.createElement('canvas');swx=selWork.getContext('2d')}
+  if(selWork.width!==W||selWork.height!==H){selWork.width=W;selWork.height=H}
+}
+function freeSelCanvases(){
+  if(selMask){selMask.width=selMask.height=0}
+  if(selOverlay){selOverlay.width=selOverlay.height=0}
+  if(selWork){selWork.width=selWork.height=0}
+}
+const hasSel=()=>selHasMask&&selMask&&selMask.width===W&&selMask.height===H;
+function rebuildSelOverlay(){
+  if(!selMask||selMask.width!==W||selMask.height!==H){selHasMask=false;return}
+  const d=smx.getImageData(0,0,W,H).data;
+  let any=false;
+  for(let i=3;i<d.length;i+=4){if(d[i]){any=true;break}}
+  selHasMask=any;
+  sox.setTransform(1,0,0,1,0,0);
+  sox.globalCompositeOperation='source-over';
+  sox.clearRect(0,0,W,H);
+  if(!any){freeSelCanvases();return}
+  sox.fillStyle='rgba(23,99,198,0.22)';
+  sox.fillRect(0,0,W,H);
+  sox.globalCompositeOperation='destination-out';
+  sox.drawImage(selMask,0,0);
+  sox.globalCompositeOperation='source-over';
 }
 function selUi(){
   const bar=$('selBar');
-  const show=!tr&&!curves&&selPts.length>0;
+  const open=selPts.length>0;
+  const activeMask=hasSel();
+  const show=!tr&&!curves&&(tool==='sel'||open||activeMask);
   bar.hidden=!show;
   if(!show)return;
-  const open=!selClosed;
+  const showModes=tool==='sel'||open;
+  $('sModeNew').hidden=$('sModeAdd').hidden=$('sModeSub').hidden=$('sModeInt').hidden=!showModes;
+  $('sModeNew').classList.toggle('on',selMode==='new');
+  $('sModeAdd').classList.toggle('on',selMode==='add');
+  $('sModeSub').classList.toggle('on',selMode==='sub');
+  $('sModeInt').classList.toggle('on',selMode==='int');
   $('sUndo').hidden=!open;
   $('sClose').hidden=!(open&&selPts.length>=3);
-  $('sTr').hidden=open;
-  $('sInv').hidden=open;
-  $('sInv').classList.toggle('on',selInvert);
-  $('sErase').hidden=open;
+  $('sTr').hidden=open||!activeMask;
+  $('sInv').hidden=open||!activeMask;
+  $('sErase').hidden=open||!activeMask;
+  $('sClear').hidden=!(open||activeMask);
+  const showRight=open||activeMask;
+  $('sSep').hidden=!(showModes&&showRight);
 }
 function clearSel(){
-  selPts=[];selClosed=false;selInvert=false;selUndo=[];selHover=null;selClosingTap=false;
+  selPts=[];selUndo=[];selHover=null;selClosingTap=false;
+  selHasMask=false;selMode='new';
+  freeSelCanvases();
   selUi();draw();
 }
-function closeSel(){
+function cancelOpenPath(){
+  selPts=[];selUndo=[];selHover=null;selClosingTap=false;
+  selUi();draw();
+}
+function setSelMode(m){
+  selMode=m;selUi();draw();
+}
+function commitSelPath(){
   if(selPts.length<3){say('Ajoute au moins 3 points.');return false}
-  selClosed=true;selHover=null;selUndo=[];selUi();draw();return true;
+  if((selMode==='sub'||selMode==='int')&&!hasSel()){
+    say('Aucune sélection active (choisis Remplacer ou Ajouter).');
+    return false;
+  }
+  const path=new Path2D();
+  path.moveTo(selPts[0].x,selPts[0].y);
+  for(let i=1;i<selPts.length;i++)path.lineTo(selPts[i].x,selPts[i].y);
+  path.closePath();
+
+  ensureSelCanvases();
+  smx.setTransform(1,0,0,1,0,0);
+  if(selMode==='new'){
+    smx.globalCompositeOperation='source-over';
+    smx.clearRect(0,0,W,H);
+    smx.fillStyle='#fff';
+    smx.fill(path,'nonzero');
+  }else if(selMode==='add'){
+    smx.globalCompositeOperation='source-over';
+    smx.fillStyle='#fff';
+    smx.fill(path,'nonzero');
+  }else if(selMode==='sub'){
+    smx.globalCompositeOperation='destination-out';
+    smx.fillStyle='#fff';
+    smx.fill(path,'nonzero');
+    smx.globalCompositeOperation='source-over';
+  }else if(selMode==='int'){
+    sox.setTransform(1,0,0,1,0,0);
+    sox.globalCompositeOperation='source-over';
+    sox.clearRect(0,0,W,H);
+    sox.fillStyle='#fff';
+    sox.fill(path,'nonzero');
+    smx.globalCompositeOperation='destination-in';
+    smx.drawImage(selOverlay,0,0);
+    smx.globalCompositeOperation='source-over';
+  }
+  selPts=[];selUndo=[];selHover=null;selClosingTap=false;
+  rebuildSelOverlay();
+  if(!selHasMask){
+    selMode='new';
+    say('Sélection vide.');
+  }
+  selUi();draw();
+  return true;
+}
+function invertSel(){
+  if(!hasSel())return;
+  ensureSelCanvases();
+  sox.setTransform(1,0,0,1,0,0);
+  sox.globalCompositeOperation='source-over';
+  sox.clearRect(0,0,W,H);
+  sox.fillStyle='#fff';
+  sox.fillRect(0,0,W,H);
+  sox.globalCompositeOperation='destination-out';
+  sox.drawImage(selMask,0,0);
+  smx.setTransform(1,0,0,1,0,0);
+  smx.globalCompositeOperation='source-over';
+  smx.clearRect(0,0,W,H);
+  smx.drawImage(selOverlay,0,0);
+  sox.globalCompositeOperation='source-over';
+  rebuildSelOverlay();selUi();draw();
 }
 function selUndoPoint(){
-  if(!selUndo.length){clearSel();return}
+  if(!selUndo.length){cancelOpenPath();return}
   selPts.length=selUndo.pop();selUi();draw();
 }
 function selDown(p){
   selHover=null;
-  if(selClosed){selPts=[];selClosed=false;selInvert=false;selUndo=[]}
   if(selPts.length>=3&&Math.hypot(p.x-selPts[0].x,p.y-selPts[0].y)*cam.s<24){
-    selClosingTap=true;closeSel();return;
+    selClosingTap=true;commitSelPath();return;
   }
   selClosingTap=false;
   selUndo.push(selPts.length);
@@ -249,56 +398,89 @@ function selDown(p){
   selUi();
 }
 function selMove(p){
-  if(selClosingTap||selClosed)return;
+  if(selClosingTap||!selPts.length)return;
   const last=selPts[selPts.length-1];
   if(!last||Math.hypot(p.x-last.x,p.y-last.y)*cam.s>=3)selPts.push({x:p.x,y:p.y});
 }
 function selUp(){selClosingTap=false;selUi()}
-function eraseSel(){
+function eraseSel(silent){
   if(!hasSel())return;
   const l=layers[active];if(!l.vis){say('Ce calque est masqué.');return}
   const c=l.c.getContext('2d'),before=c.getImageData(0,0,W,H);
-  c.save();clipSel(c);c.globalCompositeOperation='destination-out';c.fillStyle='#000';c.fillRect(0,0,W,H);c.restore();
+  c.save();c.globalCompositeOperation='destination-out';c.drawImage(selMask,0,0);c.restore();
   pushEntry({px:l,x:0,y:0,before,after:c.getImageData(0,0,W,H)});
   dirty();if(!$('side').hidden)ui();
+  if(!silent)say('Sélection effacée');
+  draw();
+}
+function scrubErase(){
+  if(curves){say('Valide ou annule les courbes avant.');return}
+  if(tr){say('Valide ou annule la transformation avant.');return}
+  const l=layers[active];
+  if(!l.vis){say('Ce calque est masqué.');return}
+  if(hasSel()){
+    eraseSel(true);
+    say('Sélection effacée');
+  }else{
+    const c=l.c.getContext('2d'),before=c.getImageData(0,0,W,H),d=before.data;
+    let empty=true;
+    for(let i=3;i<d.length;i+=4){if(d[i]){empty=false;break}}
+    if(empty){say('Le calque est déjà vide.');return}
+    c.clearRect(0,0,W,H);
+    pushEntry({px:l,x:0,y:0,before,after:c.getImageData(0,0,W,H)});
+    dirty();if(!$('side').hidden)ui();
+    say('Calque effacé');
+  }
+  navigator.vibrate?.(12);
+  draw();
 }
 function drawSelection(c,scale){
-  if(!selPts.length)return;
-  c.save();
-  if(selClosed&&selPts.length>=3){
+  if(hasSel()){
     c.save();c.beginPath();c.rect(0,0,W,H);c.clip();
-    const m=new Path2D();
-    if(!selInvert)m.rect(-1,-1,W+2,H+2);
-    m.moveTo(selPts[0].x,selPts[0].y);
-    for(let i=1;i<selPts.length;i++)m.lineTo(selPts[i].x,selPts[i].y);
-    m.closePath();
-    c.fillStyle='rgba(23,99,198,0.16)';c.fill(m,'evenodd');
+    c.drawImage(selOverlay,0,0);
     c.restore();
-
-    const p=new Path2D();
-    p.moveTo(selPts[0].x,selPts[0].y);
-    for(let i=1;i<selPts.length;i++)p.lineTo(selPts[i].x,selPts[i].y);
-    p.closePath();
-    c.lineWidth=2.4/scale;c.strokeStyle='rgba(255,255,255,.9)';c.setLineDash([]);c.stroke(p);
-    c.lineWidth=1.4/scale;c.strokeStyle='#1763c6';c.setLineDash([6/scale,5/scale]);c.stroke(p);
-  }else{
-    const p=new Path2D();
-    p.moveTo(selPts[0].x,selPts[0].y);
-    for(let i=1;i<selPts.length;i++)p.lineTo(selPts[i].x,selPts[i].y);
-    c.lineWidth=2.4/scale;c.strokeStyle='rgba(255,255,255,.9)';c.setLineDash([]);c.stroke(p);
-    c.lineWidth=1.4/scale;c.strokeStyle='#1763c6';c.setLineDash([6/scale,4/scale]);c.stroke(p);
-    if(selHover){
-      c.beginPath();c.moveTo(selPts[selPts.length-1].x,selPts[selPts.length-1].y);c.lineTo(selHover.x,selHover.y);
-      c.lineWidth=1.2/scale;c.strokeStyle='rgba(23,99,198,.65)';c.setLineDash([4/scale,4/scale]);c.stroke();
-    }
-    c.setLineDash([]);
-    const last=selPts[selPts.length-1];
-    c.fillStyle='#1763c6';c.beginPath();c.arc(last.x,last.y,4/scale,0,Math.PI*2);c.fill();
-    const near=selHover&&selPts.length>=3&&Math.hypot(selHover.x-selPts[0].x,selHover.y-selPts[0].y)*scale<24;
-    c.fillStyle=near?'#1763c6':'#fff';c.strokeStyle='#1763c6';c.lineWidth=2/scale;
-    c.beginPath();c.arc(selPts[0].x,selPts[0].y,(near?11:8)/scale,0,Math.PI*2);c.fill();c.stroke();
   }
+  if(!selPts.length)return;
+  const col=SEL_COLORS[selMode]||'#1763c6';
+  c.save();
+  const p=new Path2D();
+  p.moveTo(selPts[0].x,selPts[0].y);
+  for(let i=1;i<selPts.length;i++)p.lineTo(selPts[i].x,selPts[i].y);
+  c.lineWidth=2.4/scale;c.strokeStyle='rgba(255,255,255,.92)';c.setLineDash([]);c.stroke(p);
+  c.lineWidth=1.5/scale;c.strokeStyle=col;c.setLineDash([6/scale,4/scale]);c.stroke(p);
+  if(selHover){
+    c.beginPath();c.moveTo(selPts[selPts.length-1].x,selPts[selPts.length-1].y);c.lineTo(selHover.x,selHover.y);
+    c.lineWidth=1.3/scale;c.strokeStyle=col;c.globalAlpha=.65;c.setLineDash([4/scale,4/scale]);c.stroke();c.globalAlpha=1;
+  }
+  c.setLineDash([]);
+  const last=selPts[selPts.length-1];
+  c.fillStyle=col;c.beginPath();c.arc(last.x,last.y,4/scale,0,Math.PI*2);c.fill();
+  const near=selHover&&selPts.length>=3&&Math.hypot(selHover.x-selPts[0].x,selHover.y-selPts[0].y)*scale<24;
+  c.fillStyle=near?col:'#fff';c.strokeStyle=col;c.lineWidth=2/scale;
+  c.beginPath();c.arc(selPts[0].x,selPts[0].y,(near?11:8)/scale,0,Math.PI*2);c.fill();c.stroke();
   c.restore();
+}
+function compositeMaskedStroke(dstCtx,baseCanvas,isErase,box){
+  const [x0,y0,x1,y1]=box,w=x1-x0,h=y1-y0;
+  dstCtx.save();
+  dstCtx.setTransform(1,0,0,1,0,0);
+  dstCtx.globalCompositeOperation='source-over';
+  dstCtx.clearRect(0,0,W,H);
+  dstCtx.drawImage(baseCanvas,0,0);
+  if(w>0&&h>0){
+    ensureSelWork();
+    swx.setTransform(1,0,0,1,0,0);
+    swx.globalCompositeOperation='source-over';
+    swx.clearRect(x0,y0,w,h);
+    swx.drawImage(stroke,x0,y0,w,h,x0,y0,w,h);
+    swx.globalCompositeOperation='destination-in';
+    swx.drawImage(selMask,x0,y0,w,h,x0,y0,w,h);
+    swx.globalCompositeOperation='source-over';
+    dstCtx.globalCompositeOperation=isErase?'destination-out':'source-over';
+    dstCtx.drawImage(selWork,x0,y0,w,h,x0,y0,w,h);
+    dstCtx.globalCompositeOperation='source-over';
+  }
+  dstCtx.restore();
 }
 
 /* ---------- affichage ---------- */
@@ -316,18 +498,19 @@ function render(){
     if(!l.vis)return;
     let src=l.c;
     if(i===active&&cur){
-      tx.save();
-      tx.globalCompositeOperation='source-over';tx.clearRect(0,0,W,H);tx.drawImage(l.c,0,0);
-      if(hasSel())clipSel(tx);
-      tx.globalCompositeOperation=cur.erase?'destination-out':'source-over';tx.drawImage(stroke,0,0);
-      tx.restore();
+      if(hasSel()){
+        compositeMaskedStroke(tx,l.c,cur.erase,cur.box);
+      }else{
+        tx.globalCompositeOperation='source-over';tx.clearRect(0,0,W,H);tx.drawImage(l.c,0,0);
+        tx.globalCompositeOperation=cur.erase?'destination-out':'source-over';tx.drawImage(stroke,0,0);
+      }
       src=tmp;
     }else if(i===active&&(curves||tr)){src=tmp}
     vx.globalAlpha=l.op;vx.drawImage(src,0,0);vx.globalAlpha=1;
   });
   drawGuides(vx,cam.s);
   if((showGuides&&tool==='persp')||adding)drawHandles();
-  if(!tr&&selPts.length)drawSelection(vx,cam.s);
+  if(!tr&&(hasSel()||selPts.length))drawSelection(vx,cam.s);
   if(tr)drawTr();
   if(pending){vx.strokeStyle='#e0245e';vx.lineWidth=2/cam.s;seg(vx,pending[0],pending[1])}
   if(ring){vx.strokeStyle='#666';vx.lineWidth=1/cam.s;vx.beginPath();vx.arc(ring.x,ring.y,brush[tool]?brush[tool].size/2:4,0,7);vx.stroke()}
@@ -409,12 +592,13 @@ let cur=null,ring=null;
 function dab(x,y,pr,tilt){
   const b=brush[cur.t];let r=b.size/2,k=b.op/100*255;
   if(cur.t==='gras')r*=1+tilt*1.8;
-  const press=cur.t==='gomme'?1:Math.pow(clamp(pr,0,1),1.3);
+  const press=Math.pow(clamp(pr,0,1),cur.t==='gomme'?1.6:1.3);
   k*=press;
   if(r<.6){k*=r/.6;r=.6}
   const x0=Math.max(0,Math.floor(x-r-1)),x1=Math.min(W-1,Math.ceil(x+r+1)),y0=Math.max(0,Math.floor(y-r-1)),y1=Math.min(H-1,Math.ceil(y+r+1));
   if(x1<x0||y1<y0)return;
-  const soft=cur.t==='gras'?Math.max(1,r*.6):(cur.t==='gomme'?.6:1),gAmt=cur.t==='gomme'?0:cur.t==='gras'?.85:.45;
+  const soft=cur.t==='gras'?Math.max(1,r*.6):(cur.t==='gomme'?Math.max(1,r*.35):1);
+  const gAmt=cur.t==='gomme'?0:(cur.t==='gras'?.85:.45);
   for(let j=y0;j<=y1;j++)for(let i=x0;i<=x1;i++){
     let cv=(r+.5-Math.hypot(i+.5-x,j+.5-y))/soft;if(cv<=0)continue;if(cv>1)cv=1;
     let a=cv*k;
@@ -466,9 +650,23 @@ function endStroke(cancel){
   if(w>0){
     if(!cancel){
       const l=layers[active],c=l.c.getContext('2d'),before=c.getImageData(x0,y0,w,h);
-      c.save();if(hasSel())clipSel(c);
-      c.globalCompositeOperation=cur.erase?'destination-out':'source-over';c.drawImage(stroke,0,0);
-      c.restore();
+      if(hasSel()){
+        ensureSelWork();
+        swx.setTransform(1,0,0,1,0,0);
+        swx.globalCompositeOperation='source-over';
+        swx.clearRect(x0,y0,w,h);
+        swx.drawImage(stroke,x0,y0,w,h,x0,y0,w,h);
+        swx.globalCompositeOperation='destination-in';
+        swx.drawImage(selMask,x0,y0,w,h,x0,y0,w,h);
+        swx.globalCompositeOperation='source-over';
+        c.globalCompositeOperation=cur.erase?'destination-out':'source-over';
+        c.drawImage(selWork,x0,y0,w,h,x0,y0,w,h);
+        c.globalCompositeOperation='source-over';
+      }else{
+        c.globalCompositeOperation=cur.erase?'destination-out':'source-over';
+        c.drawImage(stroke,0,0);
+        c.globalCompositeOperation='source-over';
+      }
       pushEntry({px:l,x:x0,y:y0,before,after:c.getImageData(x0,y0,w,h)});dirty();if(!$('side').hidden)ui();
     }
     for(let j=y0;j<y1;j++)amask.fill(0,(j*W+x0)*4,(j*W+x1)*4);
@@ -492,11 +690,13 @@ function toggleFs(){
   say(fs?'Plein écran (4 doigts pour quitter)':'Interface affichée');
   draw();
 }
-document.addEventListener('fullscreenchange',()=>{
-  if(!document.fullscreenElement&&fs){
+function onFsChange(){
+  if(!document.fullscreenElement&&!document.webkitFullscreenElement&&fs){
     fs=false;document.body.classList.remove('fs');$('fsExit').hidden=true;draw();
   }
-});
+}
+document.addEventListener('fullscreenchange',onFsChange);
+document.addEventListener('webkitfullscreenchange',onFsChange);
 
 /* ---------- historique ---------- */
 const state=()=>({layers:layers.map(l=>({l,op:l.op,vis:l.vis})),active,vps:JSON.stringify(vps)});
@@ -505,7 +705,7 @@ function pushEntry(e){undo.push(e);if(undo.length>30)undo.shift();redo=[]}
 function push(before){pushEntry({before,after:state()})}
 function step(from,to,key){
   if(cur||curves)return;
-  if(from===undo&&tool==='sel'&&!selClosed&&selPts.length>0){selUndoPoint();return}
+  if(from===undo&&selPts.length>0){selUndoPoint();return}
   if(tr){closeTransform(false);return}
   const e=from.pop();if(!e)return;
   if(e.px)e.px.c.getContext('2d').putImageData(e[key],e.x,e.y);else restore(e[key]);
@@ -514,9 +714,11 @@ function step(from,to,key){
 $('bUndo').onclick=()=>step(undo,redo,'before');
 $('bRedo').onclick=()=>step(redo,undo,'after');
 
-/* ---------- pointeurs ---------- */
+/* ---------- pointeurs & gestes ---------- */
 let lastTap=null;
-const touches=new Map();let penId=null,gest=null,panPen=null;
+const touches=new Map();
+let penId=null,gest=null,nav0=null,scrub=null,panPen=null;
+
 function pos(e){const r=view.getBoundingClientRect();return{sx:e.clientX-r.left,sy:e.clientY-r.top}}
 function pt(e){
   const q=pos(e),d=screenToDoc(q.sx,q.sy);let tilt=0;
@@ -525,23 +727,64 @@ function pt(e){
   return{x:d.x,y:d.y,pr:e.pointerType==='pen'?e.pressure:e.pointerType==='touch'?.7:.8,tilt};
 }
 const draws=e=>e.pointerType!=='touch'||$('finger').checked;
+function metrics2(a,b){
+  return{x:(a.sx+b.sx)/2,y:(a.sy+b.sy)/2,d:Math.hypot(b.sx-a.sx,b.sy-a.sy)||1,a:Math.atan2(b.sy-a.sy,b.sx-a.sx)};
+}
+function centroid(vals){
+  let x=0,y=0,n=0;for(const v of vals){x+=v.sx;y+=v.sy;n++}
+  return n?{x:x/n,y:y/n}:{x:0,y:0};
+}
+function beginNav2(){
+  const vals=[...touches.values()];
+  if(vals.length!==2)return;
+  const m0=metrics2(vals[0],vals[1]),nowT=performance.now();
+  nav0={
+    camX:cam.x,camY:cam.y,camS:cam.s,camR:cam.r,
+    ax:m0.x,ay:m0.y,d0:m0.d,startD:m0.d,lastD:m0.d,
+    lastAngle:m0.a,totalDa:0,rotActive:false,rotOffset:0,
+    startT:nowT,lastT:nowT,hist:[{t:nowT,d:m0.d}]
+  };
+}
+function beginScrub3(){
+  const c3=centroid(touches.values());
+  scrub={
+    startX:c3.x,startY:c3.y,anchorX:c3.x,anchorY:c3.y,
+    lastX:c3.x,lastY:c3.y,axis:null,dir:0,reversals:0,totalDist:0,
+    t0:performance.now(),done:false
+  };
+}
 function resetPointers(){
+  stopCamAnim();
   if(cur)endStroke(true);
-  touches.clear();gest=null;penId=null;panPen=null;tdrag=null;drag=null;pending=null;selClosingTap=false;
+  touches.clear();gest=null;nav0=null;scrub=null;lastTap=null;
+  penId=null;panPen=null;tdrag=null;drag=null;pending=null;selClosingTap=false;
 }
 window.addEventListener('blur',resetPointers);
+['gesturestart','gesturechange','gestureend'].forEach(ev=>{
+  view.addEventListener(ev,e=>e.preventDefault(),{passive:false});
+  $('stage').addEventListener(ev,e=>e.preventDefault(),{passive:false});
+});
+
 view.addEventListener('pointerdown',e=>{
   e.preventDefault();
+  stopCamAnim();
   if(e.pointerType==='touch'){
     if(penId!==null&&!gest&&!$('finger').checked)return;
     touches.set(e.pointerId,pos(e));
-    if(touches.size===1)gest={t:Date.now(),max:1,moved:0,rotAccum:0,rotActive:false,camRawR:cam.r};
-    else{
+    if(touches.size===1){
+      gest={t:performance.now(),max:1,moved:0,wasMulti:false,scrubTriggered:false,pendingPinch:null,cancelled:false};
+    }else{
+      if(!gest)gest={t:performance.now(),max:touches.size,moved:0,wasMulti:true,scrubTriggered:false,pendingPinch:null,cancelled:false};
       gest.max=Math.max(gest.max,touches.size);
-      if(touches.size===2){gest.rotAccum=0;gest.rotActive=false;gest.camRawR=cam.r}
+      gest.wasMulti=true;
+      gest.pendingPinch=null;
+      lastTap=null;
+      if(touches.size===2&&gest.max===2){beginNav2();scrub=null}
+      else if(touches.size===3){nav0=null;beginScrub3()}
+      else{nav0=null;scrub=null}
     }
     if(touches.size>1&&penId!==null&&touches.has(penId)){
-      if(tool==='sel'&&!selClosed&&selUndo.length&&!selClosingTap)selPts.length=selUndo.pop();
+      if(tool==='sel'&&selUndo.length&&!selClosingTap)selPts.length=selUndo.pop();
       endStroke(true);pending=drag=tdrag=null;selClosingTap=false;penId=null;selUi();
     }
     if(!draws(e)||touches.size>1)return;
@@ -560,37 +803,83 @@ view.addEventListener('pointerdown',e=>{
   }else startStroke(p);
   draw();
 });
+
 view.addEventListener('pointermove',e=>{
   if(e.pointerType==='touch'&&touches.has(e.pointerId)){
-    const old=[...touches.values()];const prev=touches.get(e.pointerId),now=pos(e);
+    const prev=touches.get(e.pointerId),now=pos(e);
     touches.set(e.pointerId,now);
     if(gest)gest.moved+=Math.hypot(now.sx-prev.sx,now.sy-prev.sy);
-    if(touches.size>=2&&old.length>=2){
-      const nw=[...touches.values()];
-      const m=a=>({x:(a[0].sx+a[1].sx)/2,y:(a[0].sy+a[1].sy)/2,d:Math.hypot(a[0].sx-a[1].sx,a[0].sy-a[1].sy)||1,a:Math.atan2(a[1].sy-a[0].sy,a[1].sx-a[0].sx)});
-      const A=m(old),B=m(nw),s=clamp(cam.s*B.d/A.d,.02,32),f=s/cam.s;
-      const da=Math.atan2(Math.sin(B.a-A.a),Math.cos(B.a-A.a));
-      let effDa=0;
-      if(gest){
-        gest.rotAccum=(gest.rotAccum||0)+da;
-        if(!gest.rotActive&&Math.abs(gest.rotAccum)>0.08){gest.rotActive=true;gest.camRawR=cam.r}
-        if(gest.rotActive){
-          gest.camRawR+=da;
-          let snapped=gest.camRawR;const step=Math.PI/2,nearest=Math.round(gest.camRawR/step)*step;
-          if(Math.abs(gest.camRawR-nearest)<0.045)snapped=nearest;
-          effDa=snapped-cam.r;
+    if(touches.size===3){
+      if(scrub&&!scrub.done){
+        const c3=centroid(touches.values()),nowT=performance.now();
+        scrub.totalDist+=Math.hypot(c3.x-scrub.lastX,c3.y-scrub.lastY);
+        scrub.lastX=c3.x;scrub.lastY=c3.y;
+        if(nowT-scrub.t0>1800){
+          scrub.t0=nowT;scrub.startX=scrub.anchorX=c3.x;scrub.startY=scrub.anchorY=c3.y;
+          scrub.axis=null;scrub.dir=0;scrub.reversals=0;scrub.totalDist=0;
+        }
+        if(!scrub.axis){
+          const dx=c3.x-scrub.startX,dy=c3.y-scrub.startY;
+          if(Math.hypot(dx,dy)>=22){
+            scrub.axis=Math.abs(dx)>=Math.abs(dy)?'x':'y';
+            scrub.dir=(scrub.axis==='x'?dx:dy)>=0?1:-1;
+            scrub.anchorX=c3.x;scrub.anchorY=c3.y;
+          }
+        }else{
+          const delta=scrub.axis==='x'?(c3.x-scrub.anchorX):(c3.y-scrub.anchorY);
+          if(delta*scrub.dir>0){
+            scrub.anchorX=c3.x;scrub.anchorY=c3.y;
+          }else if(Math.abs(delta)>=28){
+            scrub.dir=-scrub.dir;scrub.reversals++;
+            scrub.anchorX=c3.x;scrub.anchorY=c3.y;
+            if(scrub.reversals>=2&&scrub.totalDist>=110){
+              scrub.done=true;if(gest)gest.scrubTriggered=true;
+              scrubErase();
+            }
+          }
         }
       }
-      const c=Math.cos(effDa),sn=Math.sin(effDa),vx0=cam.x-A.x,vy0=cam.y-A.y;
-      cam.x=B.x+(vx0*c-vy0*sn)*f;cam.y=B.y+(vx0*sn+vy0*c)*f;cam.s=s;cam.r+=effDa;
+      return;
+    }
+    if(touches.size>=4)return;
+    if(touches.size===2&&nav0){
+      const vals=[...touches.values()];
+      const B=metrics2(vals[0],vals[1]),nowT=performance.now();
+      nav0.hist.push({t:nowT,d:B.d});
+      while(nav0.hist.length>1&&nowT-nav0.hist[0].t>220)nav0.hist.shift();
+      nav0.lastD=B.d;nav0.lastT=nowT;
+      const stepDa=Math.atan2(Math.sin(B.a-nav0.lastAngle),Math.cos(B.a-nav0.lastAngle));
+      nav0.lastAngle=B.a;nav0.totalDa+=stepDa;
+
+      const s=clamp(nav0.camS*B.d/nav0.d0,.02,32);
+      let r=nav0.camR;
+      if(!nav0.rotActive&&Math.abs(nav0.totalDa)>0.10){
+        nav0.rotActive=true;nav0.rotOffset=nav0.totalDa;
+      }
+      if(nav0.rotActive){
+        const rawR=nav0.camR+(nav0.totalDa-nav0.rotOffset);
+        const step=Math.PI/2,nearest=Math.round(rawR/step)*step;
+        r=Math.abs(rawR-nearest)<0.06?nearest:rawR;
+      }
+      const f=s/nav0.camS,da=r-nav0.camR;
+      const c=Math.cos(da),sn=Math.sin(da);
+      const vx0=nav0.camX-nav0.ax,vy0=nav0.camY-nav0.ay;
+      cam.x=B.x+(vx0*c-vy0*sn)*f;
+      cam.y=B.y+(vx0*sn+vy0*c)*f;
+      cam.s=s;cam.r=r;
       updateRotBtn();draw();return;
     }
-    if(!draws(e)){if(penId===null){cam.x+=now.sx-prev.sx;cam.y+=now.sy-prev.sy;draw()}return}
+    if(!draws(e)){
+      if(penId===null&&(!gest||!gest.wasMulti)){
+        cam.x+=now.sx-prev.sx;cam.y+=now.sy-prev.sy;draw();
+      }
+      return;
+    }
   }
   if(e.pointerId!==penId){
     if(e.pointerType!=='touch'&&penId===null&&!tr){
       if(brush[tool]){ring=pt(e);draw()}
-      else if(tool==='sel'&&!selClosed&&selPts.length>0){selHover=pt(e);draw()}
+      else if(tool==='sel'&&selPts.length>0){selHover=pt(e);draw()}
     }
     return;
   }
@@ -604,38 +893,76 @@ view.addEventListener('pointermove',e=>{
   else if(cur){evs.forEach(x=>moveStroke(pt(x)));flush()}
   draw();
 });
+
 function up(e){
-  if(touches.delete(e.pointerId)&&!touches.size&&gest){
-    if(e.type==='pointerup'){
-      const dt=Date.now()-gest.t;
-      const maxTime=gest.max>=2?500:400;
-      const avgMove=gest.moved/Math.max(1,gest.max);
-      if(dt<maxTime&&avgMove<35){
-        if(gest.max===2)$('bUndo').click();
-        else if(gest.max===3)$('bRedo').click();
-        else if(gest.max===4)toggleFs();
-        else if(gest.max===1&&!$('finger').checked&&!tr&&!adding&&!curves&&tool!=='persp'&&!(tool==='sel'&&!selClosed&&selPts.length>0)){
-          const q=pos(e),now=Date.now();
-          if(lastTap&&now-lastTap.t<450&&Math.hypot(q.sx-lastTap.sx,q.sy-lastTap.sy)<80){
-            lastTap=null;const next=tool==='gomme'?lastPencil:'gomme';setTool(next);say(next==='gomme'?'Gomme':'Crayon');
-          }else lastTap={t:now,...q};
+  const isTouch=e.pointerType==='touch';
+  const prevSize=touches.size;
+  if(isTouch&&touches.delete(e.pointerId)){
+    if(e.type==='pointercancel'&&gest)gest.cancelled=true;
+    if(prevSize===2&&touches.size<2&&nav0){
+      if(e.type==='pointerup'&&gest&&gest.max===2&&!gest.scrubTriggered&&!gest.cancelled){
+        const nowT=performance.now();
+        const dur=nav0.lastT-nav0.startT;
+        const sinceLast=nowT-nav0.lastT;
+        const totalRatio=nav0.lastD/Math.max(1,nav0.startD);
+        const totalDelta=Math.abs(nav0.lastD-nav0.startD);
+        const logSpeed=Math.abs(Math.log(Math.max(0.01,totalRatio)))/Math.max(0.05,dur/1000);
+        const old=nav0.hist[0];
+        const rDt=old?(nav0.lastT-old.t)/1000:0;
+        const rRatio=old?nav0.lastD/Math.max(1,old.d):1;
+        const rDelta=old?Math.abs(nav0.lastD-old.d):0;
+        const rLogSpeed=rDt>=0.025?Math.abs(Math.log(Math.max(0.01,rRatio)))/rDt:0;
+        const isQuickTotal=dur<420&&sinceLast<140&&totalDelta>=38&&(totalRatio<=0.74||totalRatio>=1.35)&&logSpeed>=0.9;
+        const isQuickBurst=sinceLast<130&&rDt>=0.025&&rDt<0.25&&rDelta>=45&&(rRatio<=0.72||rRatio>=1.38)&&rLogSpeed>=1.8;
+        if((isQuickTotal||isQuickBurst)&&Math.abs(nav0.totalDa)<1.2){
+          const dir=isQuickTotal?totalRatio:rRatio;
+          gest.pendingPinch=dir<1?'fit':'cover';
+        }
+      }
+      nav0=null;
+    }
+    if(prevSize===3&&touches.size<3)scrub=null;
+    if(!touches.size&&gest){
+      const g=gest;gest=null;nav0=null;scrub=null;
+      if(!g.cancelled&&!g.scrubTriggered){
+        if(g.max===2&&g.pendingPinch){
+          animateCam(g.pendingPinch);
+          say(g.pendingPinch==='fit'?'Vue complète':'Cadrage plein écran');
+        }else{
+          const dt=performance.now()-g.t;
+          const maxTime=g.max>=2?500:420;
+          const avgMove=g.moved/Math.max(1,g.max);
+          if(dt<maxTime&&avgMove<(g.max>=4?40:35)){
+            if(g.max===2)$('bUndo').click();
+            else if(g.max===3)$('bRedo').click();
+            else if(g.max===4)toggleFs();
+            else if(g.max===1&&!$('finger').checked&&!tr&&!adding&&!curves&&tool!=='persp'&&!(tool==='sel'&&selPts.length>0)){
+              const q=pos(e),now=performance.now();
+              if(lastTap&&now-lastTap.t<480&&Math.hypot(q.sx-lastTap.sx,q.sy-lastTap.sy)<90){
+                lastTap=null;const next=tool==='gomme'?lastPencil:'gomme';setTool(next);say(next==='gomme'?'Gomme':'Crayon');
+              }else lastTap={t:now,...q};
+            }
+          }
         }
       }
     }
-    gest=null;
   }
   if(e.pointerId!==penId)return;
   penId=null;panPen=null;tdrag=null;
-  if(tool==='sel'&&!cur&&!drag&&!pending)selUp();
-  else if(pending)finishLine();
-  else if(drag){push(drag.s);drag=null;dirty()}
-  else endStroke(false);
+  const cancelled=e.type==='pointercancel';
+  if(tool==='sel'&&!cur&&!drag&&!pending){
+    if(cancelled&&selUndo.length&&!selClosingTap)selPts.length=selUndo.pop();
+    selUp();
+  }else if(pending){if(cancelled)pending=null;else finishLine()}
+  else if(drag){if(!cancelled){push(drag.s);dirty()}drag=null}
+  else endStroke(cancelled);
   draw();
 }
-view.addEventListener('pointerup',up);view.addEventListener('pointercancel',up);
+view.addEventListener('pointerup',up);
+view.addEventListener('pointercancel',up);
 view.addEventListener('pointerleave',()=>{ring=null;selHover=null;draw()});
 view.addEventListener('wheel',e=>{
-  e.preventDefault();const q=pos(e);
+  e.preventDefault();stopCamAnim();const q=pos(e);
   if(e.altKey||e.shiftKey){
     const da=e.deltaY*0.003,c=Math.cos(da),s=Math.sin(da),vx0=cam.x-q.sx,vy0=cam.y-q.sy;
     cam.x=q.sx+vx0*c-vy0*s;cam.y=q.sy+vx0*s+vy0*c;cam.r+=da;updateRotBtn();draw();return;
@@ -685,13 +1012,15 @@ function ui(){
   draw();
 }
 let lastPencil='fin';
+function finalizeOpenSelOnToolSwitch(){
+  if(selPts.length>=3)commitSelPath();
+  else if(selPts.length>0)cancelOpenPath();
+}
 function setTool(t){
   if(curves||cur)return;
+  lastTap=null;
   if(t===tool&&t==='sel')return;
-  if(tool==='sel'&&t!=='sel'&&!selClosed){
-    if(selPts.length>=3)selClosed=true;
-    else{selPts=[];selUndo=[]}
-  }
+  if(tool==='sel'&&t!=='sel')finalizeOpenSelOnToolSwitch();
   closeTransform(true);tool=t;adding=pending=null;selHover=null;
   if(t==='fin'||t==='gras')lastPencil=t;
   if(t==='transform')openTransform();
@@ -706,10 +1035,15 @@ function openTransform(){
   const f=mk();let bg=null,data;
   if(hasSel()){
     const fc=f.getContext('2d');
-    fc.save();clipSel(fc);fc.drawImage(l.c,0,0);fc.restore();
+    fc.drawImage(l.c,0,0);
+    fc.globalCompositeOperation='destination-in';
+    fc.drawImage(selMask,0,0);
+    fc.globalCompositeOperation='source-over';
     bg=mk();const bc=bg.getContext('2d');
     bc.drawImage(l.c,0,0);
-    bc.save();clipSel(bc);bc.globalCompositeOperation='destination-out';bc.fillStyle='#000';bc.fillRect(0,0,W,H);bc.restore();
+    bc.globalCompositeOperation='destination-out';
+    bc.drawImage(selMask,0,0);
+    bc.globalCompositeOperation='source-over';
     data=fc.getImageData(0,0,W,H).data;
   }else{
     f.getContext('2d').drawImage(l.c,0,0);
@@ -733,14 +1067,18 @@ function closeTransform(ok){
     applyTr();const c=t.l.c.getContext('2d');c.clearRect(0,0,W,H);c.drawImage(tmp,0,0);
     pushEntry({px:t.l,x:0,y:0,before:t.src,after:c.getImageData(0,0,W,H)});dirty();
     if(hasSel()){
-      if(selInvert){selPts=[];selClosed=false;selInvert=false;selUndo=[]}
-      else{
-        const cs=Math.cos(t.r),sn=Math.sin(t.r);
-        selPts=selPts.map(p=>{
-          const dx=(p.x-t.cx)*t.s*t.fx,dy=(p.y-t.cy)*t.s;
-          return{x:t.cx+t.x+dx*cs-dy*sn,y:t.cy+t.y+dx*sn+dy*cs};
-        });
-      }
+      ensureSelWork();
+      swx.setTransform(1,0,0,1,0,0);
+      swx.globalCompositeOperation='source-over';
+      swx.clearRect(0,0,W,H);
+      swx.translate(t.cx+t.x,t.cy+t.y);swx.rotate(t.r);swx.scale(t.s*t.fx,t.s);swx.translate(-t.cx,-t.cy);
+      swx.drawImage(selMask,0,0);
+      swx.setTransform(1,0,0,1,0,0);
+      smx.setTransform(1,0,0,1,0,0);
+      smx.globalCompositeOperation='source-over';
+      smx.clearRect(0,0,W,H);
+      smx.drawImage(selWork,0,0);
+      rebuildSelOverlay();
     }
   }
   tr=tdrag=null;$('trBar').hidden=true;if(tool==='transform')tool=lastPencil;ui();
@@ -768,12 +1106,16 @@ function trMove(p){
 }
 $('tOk').onclick=()=>closeTransform(true);$('tNo').onclick=()=>closeTransform(false);
 $('tFlip').onclick=()=>{if(tr){tr.fx*=-1;applyTr()}};
+$('sModeNew').onclick=()=>setSelMode('new');
+$('sModeAdd').onclick=()=>setSelMode('add');
+$('sModeSub').onclick=()=>setSelMode('sub');
+$('sModeInt').onclick=()=>setSelMode('int');
 $('sUndo').onclick=selUndoPoint;
-$('sClose').onclick=closeSel;
+$('sClose').onclick=commitSelPath;
 $('sTr').onclick=()=>setTool('transform');
-$('sInv').onclick=()=>{if(!hasSel())return;selInvert=!selInvert;selUi();draw()};
-$('sErase').onclick=eraseSel;
-$('sClear').onclick=clearSel;
+$('sInv').onclick=invertSel;
+$('sErase').onclick=()=>eraseSel(false);
+$('sClear').onclick=()=>{if(selPts.length>0)cancelOpenPath();else clearSel()};
 
 /* ---------- panneaux ---------- */
 function panel(id){
@@ -807,7 +1149,7 @@ $('bGuides').onclick=()=>{showGuides=!showGuides;syncGuidesBtn();say(showGuides?
 $('bFs').onclick=toggleFs;
 $('fsExit').onclick=toggleFs;
 $('rotReset').onclick=resetRot;
-$('bFit').onclick=fit;
+$('bFit').onclick=()=>animateCam('fit');
 addEventListener('resize',draw);new ResizeObserver(draw).observe($('stage'));
 
 /* ---------- courbes ---------- */
@@ -828,18 +1170,24 @@ function lut(pts){
 let craf=0;
 function renderCurvesNow(){
   if(!curves)return;
-  const t=lut(curves.pts),src=curves.src.data,out=new ImageData(new Uint8ClampedArray(src),W,H),d=out.data,al=curves.mode==='a';
+  const t=lut(curves.pts),src=curves.src.data,md=curves.maskData,out=new ImageData(new Uint8ClampedArray(src),W,H),d=out.data,al=curves.mode==='a';
   for(let i=0;i<d.length;i+=4){
     if(!src[i+3])continue;
-    if(al)d[i+3]=t[src[i+3]];else{d[i]=t[src[i]];d[i+1]=t[src[i+1]];d[i+2]=t[src[i+2]]}
+    if(md){
+      const m=md[i+3]/255;if(!m)continue;
+      if(al)d[i+3]=Math.round(src[i+3]+(t[src[i+3]]-src[i+3])*m);
+      else{
+        d[i]=Math.round(src[i]+(t[src[i]]-src[i])*m);
+        d[i+1]=Math.round(src[i+1]+(t[src[i+1]]-src[i+1])*m);
+        d[i+2]=Math.round(src[i+2]+(t[src[i+2]]-src[i+2])*m);
+      }
+    }else{
+      if(al)d[i+3]=t[src[i+3]];else{d[i]=t[src[i]];d[i+1]=t[src[i+1]];d[i+2]=t[src[i+2]]}
+    }
   }
   curves.out=out;
   tx.globalCompositeOperation='source-over';
-  if(curves.buf){
-    curves.bc.putImageData(out,0,0);
-    tx.putImageData(curves.src,0,0);
-    tx.save();clipSel(tx);tx.clearRect(0,0,W,H);tx.drawImage(curves.buf,0,0);tx.restore();
-  }else tx.putImageData(out,0,0);
+  tx.putImageData(out,0,0);
   plot(t);draw();
 }
 function preview(){
@@ -855,21 +1203,22 @@ function plot(t){
 }
 function openCurves(){
   if(curves||cur)return;
-  if(tool==='sel'&&!selClosed){if(selPts.length>=3)selClosed=true;else{selPts=[];selUndo=[]}}
+  if(tool==='sel')finalizeOpenSelOnToolSwitch();
   closeTransform(true);const l=layers[active];if(!l.vis){say('Affiche le calque avant.');return}
   const src=l.c.getContext('2d').getImageData(0,0,W,H),hist={v:new Array(256).fill(0),a:new Array(256).fill(0)};
-  for(let i=0,d=src.data;i<d.length;i+=4)if(d[i+3]){hist.a[d[i+3]]++;hist.v[(d[i]*.3+d[i+1]*.59+d[i+2]*.11)|0]++}
-  const buf=hasSel()?mk():null;
-  curves={l,src,hist,mode:'a',pts:[[0,0],[255,255]],out:src,buf,bc:buf?buf.getContext('2d'):null};
+  const maskData=hasSel()?smx.getImageData(0,0,W,H).data:null;
+  for(let i=0,d=src.data;i<d.length;i+=4){
+    if(d[i+3]&&(!maskData||maskData[i+3])){hist.a[d[i+3]]++;hist.v[(d[i]*.3+d[i+1]*.59+d[i+2]*.11)|0]++}
+  }
+  curves={l,src,maskData,hist,mode:'a',pts:[[0,0],[255,255]],out:src};
   $('cAlpha').className='on';$('cVal').className='';$('curveBox').hidden=false;selUi();renderCurvesNow();
 }
 function closeCurves(ok){
   if(!curves)return;
   if(craf){cancelAnimationFrame(craf);craf=0;renderCurvesNow()}
   if(ok){
-    const finalData=curves.buf?tx.getImageData(0,0,W,H):curves.out;
-    curves.l.c.getContext('2d').putImageData(finalData,0,0);
-    pushEntry({px:curves.l,x:0,y:0,before:curves.src,after:finalData});dirty();
+    curves.l.c.getContext('2d').putImageData(curves.out,0,0);
+    pushEntry({px:curves.l,x:0,y:0,before:curves.src,after:curves.out});dirty();
   }
   curves=null;$('curveBox').hidden=true;selUi();draw();
 }
@@ -937,7 +1286,7 @@ async function load(p){
   closeTransform(false);closeCurves(false);setSize(p.W,p.H);
   layers=p.layers.map((l,i)=>{const n=layer(String(l.name));n.op=+l.op;n.vis=!!l.vis;n.c.getContext('2d').drawImage(imgs[i],0,0);return n});
   active=clamp(p.active|0,0,layers.length-1);vps=p.vps||[];nextId=p.nextId||1;showGuides=p.showGuides!==false;Object.assign(brush,p.brush);
-  undo=[];redo=[];adding=pending=forced=null;clearSel();syncGuidesBtn();fit();ui();
+  undo=[];redo=[];adding=pending=forced=null;syncGuidesBtn();fit();ui();
 }
 $('bSave').onclick=()=>(closeTransform(true),save('projet-perspective.json',JSON.stringify(project_())));
 $('fProj').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{await load(JSON.parse(await f.text()));dirty()}catch(err){say("Ce fichier n'est pas un projet de cette appli.")}};
