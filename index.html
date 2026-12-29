@@ -845,8 +845,6 @@ view.addEventListener('pointermove',e=>{
     if(touches.size===2&&nav0){
       const vals=[...touches.values()];
       const B=metrics2(vals[0],vals[1]),nowT=performance.now();
-      nav0.hist.push({t:nowT,d:B.d});
-      while(nav0.hist.length>1&&nowT-nav0.hist[0].t>220)nav0.hist.shift();
       nav0.lastD=B.d;nav0.lastT=nowT;
       const stepDa=Math.atan2(Math.sin(B.a-nav0.lastAngle),Math.cos(B.a-nav0.lastAngle));
       nav0.lastAngle=B.a;nav0.totalDa+=stepDa;
@@ -903,20 +901,21 @@ function up(e){
       if(e.type==='pointerup'&&gest&&gest.max===2&&!gest.scrubTriggered&&!gest.cancelled){
         const nowT=performance.now();
         const dur=nav0.lastT-nav0.startT;
+        const totalDur=nowT-nav0.startT;
         const sinceLast=nowT-nav0.lastT;
         const totalRatio=nav0.lastD/Math.max(1,nav0.startD);
         const totalDelta=Math.abs(nav0.lastD-nav0.startD);
-        const logSpeed=Math.abs(Math.log(Math.max(0.01,totalRatio)))/Math.max(0.05,dur/1000);
-        const old=nav0.hist[0];
-        const rDt=old?(nav0.lastT-old.t)/1000:0;
-        const rRatio=old?nav0.lastD/Math.max(1,old.d):1;
-        const rDelta=old?Math.abs(nav0.lastD-old.d):0;
-        const rLogSpeed=rDt>=0.025?Math.abs(Math.log(Math.max(0.01,rRatio)))/rDt:0;
-        const isQuickTotal=dur<420&&sinceLast<140&&totalDelta>=38&&(totalRatio<=0.74||totalRatio>=1.35)&&logSpeed>=0.9;
-        const isQuickBurst=sinceLast<130&&rDt>=0.025&&rDt<0.25&&rDelta>=45&&(rRatio<=0.72||rRatio>=1.38)&&rLogSpeed>=1.8;
-        if((isQuickTotal||isQuickBurst)&&Math.abs(nav0.totalDa)<1.2){
-          const dir=isQuickTotal?totalRatio:rRatio;
-          gest.pendingPinch=dir<1?'fit':'cover';
+        const logSpeed=Math.abs(Math.log(Math.max(0.01,totalRatio)))/Math.max(0.04,totalDur/1000);
+        const isQuickTotal=
+          dur>=25&&
+          totalDur<190&&
+          sinceLast<60&&
+          totalDelta>=80&&
+          (totalRatio<=0.65||totalRatio>=1.55)&&
+          logSpeed>=2.8&&
+          Math.abs(nav0.totalDa)<0.35;
+        if(isQuickTotal){
+          gest.pendingPinch=totalRatio<1?'fit':'cover';
         }
       }
       nav0=null;
