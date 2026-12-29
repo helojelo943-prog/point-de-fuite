@@ -147,7 +147,7 @@ body.fs .float:not(#fsExit):not(#rotReset),body.fs #curveBox{display:none!import
 const $=id=>document.getElementById(id), clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const view=$('view'), vx=view.getContext('2d');
 let W,H,layers=[],active=0,vps=[],nextId=1,tool='fin',snap=true,showGuides=true,forced=null,fs=false;
-const brush={fin:{size:4,op:100},gras:{size:28,op:80},gomme:{size:40,op:70}};
+const brush={fin:{size:4,op:100},gras:{size:28,op:80},gomme:{size:40,op:100}};
 let cam={x:0,y:0,s:1,r:0}, camAnim=0, undo=[], redo=[];
 let stroke=document.createElement('canvas'), tmp=document.createElement('canvas'), sx, tx, sdata, amask;
 let selMask=null, smx=null, selOverlay=null, sox=null, selWork=null, swx=null;
@@ -592,12 +592,12 @@ let cur=null,ring=null;
 function dab(x,y,pr,tilt){
   const b=brush[cur.t];let r=b.size/2,k=b.op/100*255;
   if(cur.t==='gras')r*=1+tilt*1.8;
-  const press=Math.pow(clamp(pr,0,1),cur.t==='gomme'?1.6:1.3);
+  const press=cur.t==='gomme'?clamp(pr/0.65,0,1):Math.pow(clamp(pr,0,1),1.3);
   k*=press;
   if(r<.6){k*=r/.6;r=.6}
   const x0=Math.max(0,Math.floor(x-r-1)),x1=Math.min(W-1,Math.ceil(x+r+1)),y0=Math.max(0,Math.floor(y-r-1)),y1=Math.min(H-1,Math.ceil(y+r+1));
   if(x1<x0||y1<y0)return;
-  const soft=cur.t==='gras'?Math.max(1,r*.6):(cur.t==='gomme'?Math.max(1,r*.35):1);
+  const soft=cur.t==='gras'?Math.max(1,r*.6):1;
   const gAmt=cur.t==='gomme'?0:(cur.t==='gras'?.85:.45);
   for(let j=y0;j<=y1;j++)for(let i=x0;i<=x1;i++){
     let cv=(r+.5-Math.hypot(i+.5-x,j+.5-y))/soft;if(cv<=0)continue;if(cv>1)cv=1;
