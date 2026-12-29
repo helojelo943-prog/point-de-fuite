@@ -908,12 +908,12 @@ function up(e){
         const logSpeed=Math.abs(Math.log(Math.max(0.01,totalRatio)))/Math.max(0.04,totalDur/1000);
         const isQuickTotal=
           dur>=25&&
-          totalDur<190&&
-          sinceLast<60&&
-          totalDelta>=80&&
-          (totalRatio<=0.65||totalRatio>=1.55)&&
-          logSpeed>=2.8&&
-          Math.abs(nav0.totalDa)<0.35;
+          totalDur<160&&
+          sinceLast<45&&
+          totalDelta>=100&&
+          (totalRatio<=0.56||totalRatio>=1.78)&&
+          logSpeed>=3.8&&
+          Math.abs(nav0.totalDa)<0.25;
         if(isQuickTotal){
           gest.pendingPinch=totalRatio<1?'fit':'cover';
         }
