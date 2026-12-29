@@ -56,6 +56,25 @@ body.fs .float:not(#fsExit):not(#rotReset),body.fs #curveBox{display:none!import
 #curveBox{position:fixed;left:80px;bottom:12px;z-index:4;width:284px;box-shadow:0 2px 12px rgba(0,0,0,.25)}
 #curve{width:256px;height:256px;touch-action:none}
 #msg{position:fixed;left:50%;bottom:74px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 12px;border-radius:8px;z-index:9;width:max-content;max-width:80%;pointer-events:none}
+#tools button.has-props{position:relative}
+#tools button.has-props.on::after{content:"";position:absolute;right:4px;bottom:4px;width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.75}
+#toolProps{left:calc(max(10px,env(safe-area-inset-left)) + 56px);top:calc(66px + env(safe-area-inset-top));flex-direction:column;gap:8px;padding:10px 12px;width:214px;z-index:5}
+#toolProps .tp-head{display:flex;align-items:center;justify-content:space-between;font-weight:600;gap:6px}
+#toolProps .tp-head button{min-width:28px;height:28px;padding:0}
+#toolProps .tp-seg{display:flex;gap:4px;background:var(--bg);padding:3px;border-radius:10px}
+#toolProps .tp-seg button{flex:1;height:32px;min-width:0;padding:0 6px;font-size:12px;border-radius:8px}
+#toolProps .tp-row{display:flex;flex-direction:column;gap:2px}
+#toolProps .tp-lbl{display:flex;justify-content:space-between;font-size:12px;opacity:.85}
+#toolProps input[type=range]{width:100%;margin:0}
+#loupe{position:fixed;left:0;top:0;width:82px;height:82px;transform:translate(-50%,-50%);pointer-events:none;z-index:10;display:flex;flex-direction:column;align-items:center}
+#loupe[hidden],#loupeDot[hidden]{display:none}
+#loupeRing{width:76px;height:76px;border-radius:50%;box-shadow:0 4px 18px rgba(0,0,0,.38),0 0 0 2px #fff,0 0 0 3px rgba(0,0,0,.35);position:relative;overflow:hidden;flex:none}
+#loupeRing::before,#loupeRing::after{content:"";position:absolute;left:0;right:0;height:50%}
+#loupeRing::before{top:0;background:var(--new,#141414)}
+#loupeRing::after{bottom:0;background:var(--old,#141414)}
+#loupeRing.empty::before{background:repeating-conic-gradient(#ccc 0% 25%,#fff 0% 50%) 0 0/12px 12px}
+#loupeTxt{margin-top:4px;font-size:11px;font-weight:600;padding:2px 6px;border-radius:6px;background:rgba(20,24,29,.88);color:#fff;font-variant-numeric:tabular-nums;white-space:nowrap;box-shadow:0 1px 6px rgba(0,0,0,.25)}
+#loupeDot{position:fixed;left:0;top:0;width:16px;height:16px;transform:translate(-50%,-50%);border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.6);pointer-events:none;z-index:10}
 </style>
 </head>
 <body>
@@ -83,6 +102,8 @@ body.fs .float:not(#fsExit):not(#rotReset),body.fs #curveBox{display:none!import
 <button data-t="fin" class="on" data-i="fine" aria-label="Crayon fin"></button>
 <button data-t="gras" data-i="fat" aria-label="Crayon gras"></button>
 <button data-t="gomme" data-i="eraser" aria-label="Gomme"></button>
+<button data-t="fill" data-i="bucket" class="has-props" aria-label="Remplissage" title="Remplissage (re-cliquer pour les propriétés)"></button>
+<button data-t="pick" data-i="pipette" class="has-props" aria-label="Pipette" title="Pipette (re-cliquer pour les propriétés)"></button>
 <button data-t="sel" data-i="lasso" aria-label="Sélection"></button>
 <button data-t="transform" data-i="move" aria-label="Transformer"></button>
 <button data-t="persp" data-i="nodes" aria-label="Ajuster les points de fuite"></button>
@@ -91,6 +112,7 @@ body.fs .float:not(#fsExit):not(#rotReset),body.fs #curveBox{display:none!import
 <input id="size" type="range" min="1" max="100" step="0.5" aria-label="Taille"><small id="vSize"></small>
 <input id="opa" type="range" min="5" max="100" aria-label="Opacité"><small id="vOp"></small>
 </div>
+<div id="toolProps" class="float" hidden></div>
 <aside id="side" class="float" hidden>
 <div id="pL">
 <div class="row"><button id="lAdd" data-i="plus" aria-label="Nouveau calque"></button><button id="lDup" data-i="dup" aria-label="Dupliquer"></button><button id="lUp" data-i="up" aria-label="Monter"></button><button id="lDown" data-i="down" aria-label="Descendre"></button><button id="lMerge" data-i="merge" aria-label="Fusionner avec le calque du dessous"></button><button id="lDel" data-i="trash" aria-label="Supprimer"></button></div>
@@ -111,6 +133,7 @@ body.fs .float:not(#fsExit):not(#rotReset),body.fs #curveBox{display:none!import
   <button id="sClose" class="on" data-i="check" aria-label="Valider le tracé" title="Valider le tracé"></button>
   <button id="sTr" data-i="move" aria-label="Transformer la sélection" title="Transformer la sélection"></button>
   <button id="sInv" data-i="invert" aria-label="Inverser la sélection" title="Inverser la sélection"></button>
+  <button id="sFill" data-i="bucket" aria-label="Remplir la sélection" title="Remplir la sélection"></button>
   <button id="sErase" data-i="trash" aria-label="Effacer le contenu sélectionné" title="Effacer le contenu sélectionné"></button>
   <button id="sClear" data-i="x" aria-label="Annuler / Désélectionner" title="Annuler / Désélectionner"></button>
 </div>
@@ -141,6 +164,8 @@ body.fs .float:not(#fsExit):not(#rotReset),body.fs #curveBox{display:none!import
 <div class="row"><button id="eOk" class="on">Exporter</button><button id="eNo">Fermer</button></div>
 <img id="eImg" alt="Image exportée" hidden><small id="eHint" hidden>Appui long sur l'image pour l'enregistrer.</small>
 </div></div>
+<div id="loupe" hidden><div id="loupeRing"></div><div id="loupeTxt">#141414</div></div>
+<div id="loupeDot" hidden></div>
 <div id="msg" hidden></div>
 
 <script>
@@ -148,6 +173,21 @@ const $=id=>document.getElementById(id), clamp=(v,a,b)=>Math.max(a,Math.min(b,v)
 const view=$('view'), vx=view.getContext('2d');
 let W,H,layers=[],active=0,vps=[],nextId=1,tool='fin',snap=true,showGuides=true,forced=null,fs=false;
 const brush={fin:{size:4,op:100},gras:{size:28,op:80},gomme:{size:40,op:100}};
+const toolOpts={fill:{src:'all',tol:24,op:100},pick:{src:'all'}};
+try{
+  const sv=JSON.parse(localStorage.getItem('pdf-tool-opts')||'null');
+  if(sv){
+    if(sv.fill){
+      if(sv.fill.src==='layer'||sv.fill.src==='all')toolOpts.fill.src=sv.fill.src;
+      if(Number.isFinite(+sv.fill.tol))toolOpts.fill.tol=clamp(+sv.fill.tol,0,100);
+      if(Number.isFinite(+sv.fill.op))toolOpts.fill.op=clamp(+sv.fill.op,5,100);
+    }
+    if(sv.pick&&(sv.pick.src==='layer'||sv.pick.src==='all'))toolOpts.pick.src=sv.pick.src;
+  }
+}catch(e){}
+const saveToolOpts=()=>{try{localStorage.setItem('pdf-tool-opts',JSON.stringify(toolOpts))}catch(e){}};
+let toolPropsFor=null,fillPending=null;
+let lpTimer=0,lpId=null,lpStart=null,pickState=null,pickCanvas=null,pickCtx=null;
 let cam={x:0,y:0,s:1,r:0}, camAnim=0, undo=[], redo=[];
 let stroke=document.createElement('canvas'), tmp=document.createElement('canvas'), sx, tx, sdata, amask;
 let selMask=null, smx=null, selOverlay=null, sox=null, selWork=null, swx=null;
@@ -162,7 +202,7 @@ rot:'M21 12a9 9 0 11-3-6.7L21 8M21 3v5h-5',
 vp:'M12 6L3 20M12 6l9 14M12 6v14M3 6h18',
 layers:'M12 3l9 5-9 5-9-5zM3 13l9 5 9-5',new:'M6 3h8l5 5v13H6zM12 11v6M9 14h6',image:'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4',open:'M3 6h6l2 3h10v10H3z',
 save:'M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6',export:'M12 15V4M8 8l4-4 4 4M5 13v7h14v-7',fine:'M4 20l1-4L17 4l3 3L8 19zM14 7l3 3',
-fat:'M4 20l1-6L14 5l5 5-9 9zM5 14l5 5M11 8l5 5',eraser:'M8 20l-5-5L14 4l7 7-9 9zM8 10l7 7M12 20h9',
+fat:'M4 20l1-6L14 5l5 5-9 9zM5 14l5 5M11 8l5 5',eraser:'M8 20l-5-5L14 4l7 7-9 9zM8 10l7 7M12 20h9',bucket:'M19 11l-8-8-8.6 8.6a2 2 0 000 2.8l5.2 5.2a2 2 0 002.8 0L19 11zM5 2l5 5M2 13h15M20 15s2 2.2 2 3.5a2 2 0 01-4 0c0-1.3 2-3.5 2-3.5z',pipette:'M13.5 4.5l6 6M15 6l2.5-2.5a2.12 2.12 0 013 3L18 9M15 6l-9.5 9.5-2 5 5-2L18 9',
 lasso:'M4 10c0-3.5 3.6-6 8-6s8 2.5 8 6-3.6 6-8 6c-1.8 0-3.5-.4-4.8-1.2M8 15c-1 1.5-.8 3.5.5 5M7 14.5a1.5 1.5 0 103 0 1.5 1.5 0 00-3 0',
 selNew:'M5 5h14v14H5z',
 selAdd:'M3.5 9.5h11v11h-11zM17.5 3v6M14.5 6h6',
@@ -302,6 +342,7 @@ function selUi(){
   $('sClose').hidden=!(open&&selPts.length>=3);
   $('sTr').hidden=open||!activeMask;
   $('sInv').hidden=open||!activeMask;
+  $('sFill').hidden=open||!activeMask;
   $('sErase').hidden=open||!activeMask;
   $('sClear').hidden=!(open||activeMask);
   const showRight=open||activeMask;
@@ -413,6 +454,154 @@ function eraseSel(silent){
   if(!silent)say('Sélection effacée');
   draw();
 }
+
+/* ---------- remplissage, pipette & propriétés d'outil ---------- */
+const hexToRgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const rgbToHex=(r,g,b)=>'#'+[r,g,b].map(v=>v.toString(16).padStart(2,'0')).join('');
+function ensurePickCanvas(){
+  if(!pickCanvas){pickCanvas=document.createElement('canvas');pickCtx=pickCanvas.getContext('2d',{willReadFrequently:true})}
+  if(pickCanvas.width!==W||pickCanvas.height!==H){pickCanvas.width=W;pickCanvas.height=H}
+}
+function drawSourceTo(ctx,src){
+  ctx.setTransform(1,0,0,1,0,0);ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;
+  ctx.clearRect(0,0,W,H);
+  if(src==='all'){
+    ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
+    for(const l of layers)if(l.vis){ctx.globalAlpha=l.op;ctx.drawImage(l.c,0,0)}
+    ctx.globalAlpha=1;
+  }else{
+    const l=layers[active];if(l&&l.vis)ctx.drawImage(l.c,0,0);
+  }
+}
+function fillSel(){
+  if(!hasSel())return;
+  const l=layers[active];if(!l.vis){say('Ce calque est masqué.');return}
+  const op=toolOpts.fill.op/100,c=l.c.getContext('2d'),before=c.getImageData(0,0,W,H);
+  ensureSelWork();
+  swx.setTransform(1,0,0,1,0,0);swx.globalCompositeOperation='source-over';swx.clearRect(0,0,W,H);
+  swx.fillStyle=$('color').value;swx.fillRect(0,0,W,H);
+  swx.globalCompositeOperation='destination-in';swx.drawImage(selMask,0,0);
+  swx.globalCompositeOperation='source-over';
+  c.save();c.globalAlpha=op;c.globalCompositeOperation='source-over';c.drawImage(selWork,0,0);c.restore();
+  pushEntry({px:l,x:0,y:0,before,after:c.getImageData(0,0,W,H)});
+  dirty();if(!$('side').hidden)ui();
+  say('Sélection remplie');
+  draw();
+}
+function floodFillAt(p){
+  const l=layers[active];if(!l.vis){say('Ce calque est masqué.');return}
+  const sx0=Math.floor(p.x),sy0=Math.floor(p.y);
+  if(sx0<0||sy0<0||sx0>=W||sy0>=H)return;
+  const mask=hasSel()?smx.getImageData(0,0,W,H).data:null;
+  const idx0=(sy0*W+sx0)*4;
+  if(mask&&!mask[idx0+3]){say('Clique dans la sélection.');return}
+  ensurePickCanvas();
+  drawSourceTo(pickCtx,toolOpts.fill.src);
+  const src=pickCtx.getImageData(0,0,W,H).data;
+  const tR=src[idx0],tG=src[idx0+1],tB=src[idx0+2],tA=src[idx0+3];
+  const tol=toolOpts.fill.tol*2.55;
+  const N=W*H,vis=new Uint8Array(N),stack=new Int32Array(N);
+  let sp=0;stack[sp++]=sy0*W+sx0;vis[sy0*W+sx0]=1;
+  const [fR,fG,fB]=hexToRgb($('color').value),fOp=toolOpts.fill.op/100;
+  const dstCtx=l.c.getContext('2d'),before=dstCtx.getImageData(0,0,W,H);
+  const out=new ImageData(new Uint8ClampedArray(before.data),W,H),d=out.data;
+  const match=i=>{
+    const k=i*4;
+    if(mask&&!mask[k+3])return false;
+    const da=Math.abs(src[k+3]-tA);
+    if(tA===0&&src[k+3]===0)return true;
+    if(da>tol)return false;
+    return Math.abs(src[k]-tR)<=tol&&Math.abs(src[k+1]-tG)<=tol&&Math.abs(src[k+2]-tB)<=tol;
+  };
+  let filled=0;
+  while(sp>0){
+    const i=stack[--sp],x=i%W,y=(i-x)/W,k=i*4;
+    const mA=mask?mask[k+3]/255:1,a=fOp*mA;
+    const srcA=d[k+3]/255,outA=a+srcA*(1-a);
+    if(outA>0){
+      d[k]=Math.round((fR*a+d[k]*srcA*(1-a))/outA);
+      d[k+1]=Math.round((fG*a+d[k+1]*srcA*(1-a))/outA);
+      d[k+2]=Math.round((fB*a+d[k+2]*srcA*(1-a))/outA);
+      d[k+3]=Math.round(outA*255);
+    }
+    filled++;
+    if(x>0&&!vis[i-1]&&match(i-1)){vis[i-1]=1;stack[sp++]=i-1}
+    if(x<W-1&&!vis[i+1]&&match(i+1)){vis[i+1]=1;stack[sp++]=i+1}
+    if(y>0&&!vis[i-W]&&match(i-W)){vis[i-W]=1;stack[sp++]=i-W}
+    if(y<H-1&&!vis[i+W]&&match(i+W)){vis[i+W]=1;stack[sp++]=i+W}
+  }
+  if(!filled)return;
+  dstCtx.putImageData(out,0,0);
+  pushEntry({px:l,x:0,y:0,before,after:out});
+  dirty();if(!$('side').hidden)ui();
+  draw();
+}
+function sampleColorAt(sx0,sy0){
+  const d=screenToDoc(sx0,sy0),x=Math.floor(d.x),y=Math.floor(d.y);
+  if(x<0||y<0||x>=W||y>=H)return null;
+  if(!pickState?.data)return null;
+  const k=(y*W+x)*4,a=pickState.data[k+3];
+  if(!a)return{empty:true,hex:null};
+  return{empty:false,hex:rgbToHex(pickState.data[k],pickState.data[k+1],pickState.data[k+2])};
+}
+function showLoupe(sx0,sy0,res,isTouch){
+  const lp=$('loupe'),ring=$('loupeRing'),dot=$('loupeDot'),txt=$('loupeTxt');
+  const offY=isTouch?-76:0;
+  const lx=clamp(sx0,46,innerWidth-46),ly=clamp(sy0+offY,54,innerHeight-54);
+  lp.style.left=lx+'px';lp.style.top=ly+'px';
+  dot.style.left=sx0+'px';dot.style.top=sy0+'px';
+  ring.style.setProperty('--old',pickState.oldHex);
+  if(!res||res.empty){ring.classList.add('empty');txt.textContent='Transparent'}
+  else{ring.classList.remove('empty');ring.style.setProperty('--new',res.hex);txt.textContent=res.hex.toUpperCase()}
+  lp.hidden=false;dot.hidden=false;
+}
+function hideLoupe(){$('loupe').hidden=true;$('loupeDot').hidden=true}
+function cancelLongPress(){if(lpTimer){clearTimeout(lpTimer);lpTimer=0}lpId=null;lpStart=null}
+function beginPick(id,sx0,sy0,isTouch){
+  ensurePickCanvas();
+  drawSourceTo(pickCtx,toolOpts.pick.src);
+  pickState={id,isTouch,oldHex:$('color').value,data:pickCtx.getImageData(0,0,W,H).data,last:null};
+  const res=sampleColorAt(sx0,sy0);pickState.last=res;
+  showLoupe(sx0,sy0,res,isTouch);
+}
+function updatePick(sx0,sy0){
+  if(!pickState)return;
+  const res=sampleColorAt(sx0,sy0);pickState.last=res;
+  showLoupe(sx0,sy0,res,pickState.isTouch);
+}
+function endPick(cancel){
+  if(!pickState)return;
+  const p=pickState;pickState=null;hideLoupe();
+  if(!cancel&&p.last&&!p.last.empty&&p.last.hex){
+    $('color').value=p.last.hex;
+    say('Couleur : '+p.last.hex.toUpperCase());
+  }
+}
+function closeToolProps(){toolPropsFor=null;$('toolProps').hidden=true}
+function renderToolProps(){
+  const box=$('toolProps');
+  if(!toolPropsFor){box.hidden=true;return}
+  box.hidden=false;box.replaceChildren();
+  const isFill=toolPropsFor==='fill';
+  const o=toolOpts[toolPropsFor];
+  const head=el('div',{className:'tp-head'},el('span',{textContent:isFill?'Remplissage':'Pipette'}),ib('x','Fermer',false,closeToolProps));
+  const seg=el('div',{className:'tp-seg'},
+    el('button',{className:o.src==='layer'?'on':'',textContent:'Calque',onclick:()=>{o.src='layer';saveToolOpts();renderToolProps()}}),
+    el('button',{className:o.src==='all'?'on':'',textContent:'Tout',onclick:()=>{o.src='all';saveToolOpts();renderToolProps()}}));
+  box.append(head,el('div',{className:'tp-lbl',textContent:'Source'}),seg);
+  if(isFill){
+    const tVal=el('span',{textContent:o.tol+'%'});
+    const tRng=el('input',{type:'range',min:0,max:100,value:o.tol,oninput:e=>{o.tol=+e.target.value;tVal.textContent=o.tol+'%';saveToolOpts()}});
+    const oVal=el('span',{textContent:o.op+'%'});
+    const oRng=el('input',{type:'range',min:5,max:100,value:o.op,oninput:e=>{o.op=+e.target.value;oVal.textContent=o.op+'%';saveToolOpts()}});
+    box.append(
+      el('div',{className:'tp-row'},el('div',{className:'tp-lbl'},el('span',{textContent:'Tolérance'}),tVal),tRng),
+      el('div',{className:'tp-row'},el('div',{className:'tp-lbl'},el('span',{textContent:'Opacité'}),oVal),oRng)
+    );
+    if(hasSel())box.append(el('button',{textContent:'Remplir la sélection',onclick:()=>{fillSel();closeToolProps()}}));
+  }
+}
+function openToolProps(t){toolPropsFor=t;renderToolProps()}
 function scrubErase(){
   if(curves){say('Valide ou annule les courbes avant.');return}
   if(tr){say('Valide ou annule la transformation avant.');return}
@@ -755,9 +944,11 @@ function beginScrub3(){
 }
 function resetPointers(){
   stopCamAnim();
+  cancelLongPress();
+  if(pickState)endPick(true);
   if(cur)endStroke(true);
   touches.clear();gest=null;nav0=null;scrub=null;lastTap=null;
-  penId=null;panPen=null;tdrag=null;drag=null;pending=null;selClosingTap=false;
+  penId=null;panPen=null;tdrag=null;drag=null;pending=null;fillPending=null;selClosingTap=false;
 }
 window.addEventListener('blur',resetPointers);
 ['gesturestart','gesturechange','gestureend'].forEach(ev=>{
@@ -773,7 +964,22 @@ view.addEventListener('pointerdown',e=>{
     touches.set(e.pointerId,pos(e));
     if(touches.size===1){
       gest={t:performance.now(),max:1,moved:0,wasMulti:false,scrubTriggered:false,pendingPinch:null,cancelled:false};
+      if(!tr&&!adding&&!curves&&!(tool==='sel'&&selPts.length>0)){
+        const q0=pos(e);
+        lpId=e.pointerId;lpStart=q0;
+        lpTimer=setTimeout(()=>{
+          lpTimer=0;
+          if(gest&&!gest.wasMulti&&!gest.cancelled&&touches.size===1&&lpStart){
+            gest.cancelled=true;
+            if(cur){endStroke(true);penId=null}
+            fillPending=null;drag=pending=tdrag=null;
+            beginPick(lpId,lpStart.sx,lpStart.sy,true);
+          }
+        },450);
+      }
     }else{
+      cancelLongPress();
+      if(pickState)endPick(true);
       if(!gest)gest={t:performance.now(),max:touches.size,moved:0,wasMulti:true,scrubTriggered:false,pendingPinch:null,cancelled:false};
       gest.max=Math.max(gest.max,touches.size);
       gest.wasMulti=true;
@@ -785,16 +991,18 @@ view.addEventListener('pointerdown',e=>{
     }
     if(touches.size>1&&penId!==null&&touches.has(penId)){
       if(tool==='sel'&&selUndo.length&&!selClosingTap)selPts.length=selUndo.pop();
-      endStroke(true);pending=drag=tdrag=null;selClosingTap=false;penId=null;selUi();
+      endStroke(true);pending=drag=tdrag=null;fillPending=null;selClosingTap=false;penId=null;selUi();
     }
     if(!draws(e)||touches.size>1)return;
   }
-  $('menu').hidden=true;
-  if(penId!==null||curves)return;
+  $('menu').hidden=true;closeToolProps();
+  if(penId!==null||curves||pickState)return;
   penId=e.pointerId;view.setPointerCapture(e.pointerId);
   const p=pt(e);ring=null;
   if(tr)trDown(p);
   else if(adding)pending=[p,p];
+  else if(tool==='pick'){const q=pos(e);beginPick(e.pointerId,q.sx,q.sy,e.pointerType==='touch')}
+  else if(tool==='fill'){fillPending=p}
   else if(tool==='sel')selDown(p);
   else if(tool==='persp'){
     let best=14/cam.s;drag=null;
@@ -805,6 +1013,13 @@ view.addEventListener('pointerdown',e=>{
 });
 
 view.addEventListener('pointermove',e=>{
+  if(pickState&&e.pointerId===pickState.id){
+    const q=pos(e);updatePick(q.sx,q.sy);return;
+  }
+  if(lpTimer&&e.pointerId===lpId&&lpStart){
+    const q=pos(e);
+    if(Math.hypot(q.sx-lpStart.sx,q.sy-lpStart.sy)>10)cancelLongPress();
+  }
   if(e.pointerType==='touch'&&touches.has(e.pointerId)){
     const prev=touches.get(e.pointerId),now=pos(e);
     touches.set(e.pointerId,now);
@@ -894,6 +1109,14 @@ view.addEventListener('pointermove',e=>{
 
 function up(e){
   const isTouch=e.pointerType==='touch';
+  if(e.pointerId===lpId)cancelLongPress();
+  if(pickState&&e.pointerId===pickState.id){
+    if(isTouch)touches.delete(e.pointerId);
+    if(touches.size===0)gest=null;
+    if(e.pointerId===penId)penId=null;
+    endPick(e.type==='pointercancel');
+    return;
+  }
   const prevSize=touches.size;
   if(isTouch&&touches.delete(e.pointerId)){
     if(e.type==='pointercancel'&&gest)gest.cancelled=true;
@@ -952,7 +1175,8 @@ function up(e){
   if(tool==='sel'&&!cur&&!drag&&!pending){
     if(cancelled&&selUndo.length&&!selClosingTap)selPts.length=selUndo.pop();
     selUp();
-  }else if(pending){if(cancelled)pending=null;else finishLine()}
+  }else if(fillPending){const fp=fillPending;fillPending=null;if(!cancelled)floodFillAt(fp)}
+  else if(pending){if(cancelled)pending=null;else finishLine()}
   else if(drag){if(!cancelled){push(drag.s);dirty()}drag=null}
   else endStroke(cancelled);
   draw();
@@ -1018,9 +1242,14 @@ function finalizeOpenSelOnToolSwitch(){
 function setTool(t){
   if(curves||cur)return;
   lastTap=null;
+  if(t===tool&&(t==='fill'||t==='pick')){
+    if(toolPropsFor===t)closeToolProps();else openToolProps(t);
+    return;
+  }
   if(t===tool&&t==='sel')return;
+  closeToolProps();
   if(tool==='sel'&&t!=='sel')finalizeOpenSelOnToolSwitch();
-  closeTransform(true);tool=t;adding=pending=null;selHover=null;
+  closeTransform(true);tool=t;adding=pending=null;fillPending=null;selHover=null;
   if(t==='fin'||t==='gras')lastPencil=t;
   if(t==='transform')openTransform();
   ui();
@@ -1113,6 +1342,7 @@ $('sUndo').onclick=selUndoPoint;
 $('sClose').onclick=commitSelPath;
 $('sTr').onclick=()=>setTool('transform');
 $('sInv').onclick=invertSel;
+$('sFill').onclick=()=>fillSel();
 $('sErase').onclick=()=>eraseSel(false);
 $('sClear').onclick=()=>{if(selPts.length>0)cancelOpenPath();else clearSel()};
 
