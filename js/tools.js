@@ -3,7 +3,7 @@
 import {
   S, $, clamp, el, ib, say, hexToRgb, rgbToHex, rgbLum01, hexLum01,
   getEditTarget, activeTargetCanvas, EMPTY_RECT, screenToDoc, saveToolOpts,
-  snapshotState
+  snapshotState, NS
 } from './state.js';
 import { pushEntry, pushState, pushPixelRect } from './history.js';
 import { toneDirty } from './tone.js';
@@ -285,7 +285,7 @@ export function cancelOpenPath() {
 
 export function setSelMode(m) {
   S.selMode = m;
-  try { localStorage.setItem('pdf-sel-mode', m); } catch {}
+  try { localStorage.setItem('pdf-sel-mode' + NS, m); } catch {}
   selUi(); draw();
 }
 

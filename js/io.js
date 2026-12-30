@@ -1,4 +1,4 @@
-import { $, S, clamp, layer, mk, normalizeMaskCanvas, say, setSize } from './state.js';
+import { $, S, clamp, layer, mk, normalizeMaskCanvas, say, setSize, NS } from './state.js';
 import { closeCurves, closeTransform } from './tools.js';
 import { draw, fit, renderNodeList } from './render.js';
 import { drawGuides } from './perspective.js';
@@ -61,7 +61,7 @@ async function load(p){
 }
 $('bSave').onclick=()=>(closeTransform(true),save('projet-perspective.json',JSON.stringify(project_())));
 $('fProj').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{await load(JSON.parse(await f.text()));dirty()}catch(err){say("Ce fichier n'est pas un projet de cette appli.")}};
-const idb=()=>new Promise((res,rej)=>{const r=indexedDB.open('pdf',1);r.onupgradeneeded=()=>r.result.createObjectStore('p');r.onsuccess=()=>res(r.result);r.onerror=rej});
+const idb=()=>new Promise((res,rej)=>{const r=indexedDB.open('pdf'+NS,1);r.onupgradeneeded=()=>r.result.createObjectStore('p');r.onsuccess=()=>res(r.result);r.onerror=rej});
 let at=0,warned=false;
 function dirty(){clearTimeout(at);at=setTimeout(autosave,4000);draw()}
 async function autosave(){
