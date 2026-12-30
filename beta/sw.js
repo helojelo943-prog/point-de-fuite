@@ -1,6 +1,6 @@
 // Deux caches distincts : principal et bêta ne doivent jamais se purger l'un l'autre.
 const PREFIX = self.location.pathname.includes('/beta/') ? 'pdfbeta-' : 'pdf-';
-const CACHE = PREFIX + 'v15';
+const CACHE = PREFIX + 'v17';
 const ASSETS = [
   './',
   './index.html',

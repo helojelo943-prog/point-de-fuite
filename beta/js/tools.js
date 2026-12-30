@@ -445,89 +445,128 @@ export function fillSel() {
   draw();
 }
 
+// Tampons réutilisés d'un remplissage à l'autre (évite de réallouer plusieurs Mo à chaque fois).
+let fillVis = null, fillArea = null;
+
 export function floodFillAt(p) {
   const tgt = getEditTarget(); if (!tgt) return;
+  const W = S.W, H = S.H, N = W * H;
   const sx0 = Math.floor(p.x), sy0 = Math.floor(p.y);
-  if (sx0 < 0 || sy0 < 0 || sx0 >= S.W || sy0 >= S.H) return;
-  const mask = hasSel() ? S.smx.getImageData(0, 0, S.W, S.H).data : null;
-  const idx0 = (sy0 * S.W + sx0) * 4;
+  if (sx0 < 0 || sy0 < 0 || sx0 >= W || sy0 >= H) return;
+  const mask = hasSel() ? S.smx.getImageData(0, 0, W, H).data : null;
+  const i0 = sy0 * W + sx0, idx0 = i0 * 4;
   if (mask && !mask[idx0 + 3]) { say('Clique dans la sélection.'); return; }
-  ensurePickCanvas();
-  drawSourceTo(S.pickCtx, S.toolOpts.fill.src);
-  const src = S.pickCtx.getImageData(0, 0, S.W, S.H).data;
+
+  const dstCtx = tgt.c.getContext('2d'), full = dstCtx.getImageData(0, 0, W, H), d = full.data;
+  // Source « calque » : ce sont les pixels de la cible, inutile de les relire.
+  let src = d;
+  if (S.toolOpts.fill.src === 'all' || tgt.isMask) {
+    ensurePickCanvas();
+    drawSourceTo(S.pickCtx, S.toolOpts.fill.src);
+    src = S.pickCtx.getImageData(0, 0, W, H).data;
+  }
   const tR = src[idx0], tG = src[idx0 + 1], tB = src[idx0 + 2], tA = src[idx0 + 3];
   const tol = S.toolOpts.fill.tol * 2.55;
-  const N = S.W * S.H, vis = new Uint8Array(N), stack = new Int32Array(N);
-  let sp = 0; stack[sp++] = sy0 * S.W + sx0; vis[sy0 * S.W + sx0] = 1;
-  const [fR, fG, fB] = hexToRgb($('color').value), fOp = S.toolOpts.fill.op / 100;
-  const fLum = rgbLum01([fR, fG, fB]);
-  const dstCtx = tgt.c.getContext('2d'), before = dstCtx.getImageData(0, 0, S.W, S.H);
-  const out = new ImageData(new Uint8ClampedArray(before.data), S.W, S.H), d = out.data;
+
+  if (!fillVis || fillVis.length !== N) { fillVis = new Uint8Array(N); fillArea = new Int32Array(N); }
+  else fillVis.fill(0);
+  const vis = fillVis, area = fillArea;
   const match = i => {
+    if (vis[i]) return false;
     const k = i * 4;
     if (mask && !mask[k + 3]) return false;
-    const da = Math.abs(src[k + 3] - tA);
-    if (tA === 0 && src[k + 3] === 0) return true;
-    if (da > tol) return false;
-    return Math.abs(src[k] - tR) <= tol && Math.abs(src[k + 1] - tG) <= tol && Math.abs(src[k + 2] - tB) <= tol;
+    const a = src[k + 3];
+    if (tA === 0 && a === 0) return true;
+    return Math.abs(a - tA) <= tol && Math.abs(src[k] - tR) <= tol && Math.abs(src[k + 1] - tG) <= tol && Math.abs(src[k + 2] - tB) <= tol;
   };
-  const area = [];
-  const visit = j => { if (!vis[j] && match(j)) { vis[j] = 1; stack[sp++] = j; } };
-  while (sp > 0) {
-    const i = stack[--sp], x = i % S.W, y = (i - x) / S.W;
-    area.push(i);
-    if (x > 0) visit(i - 1);
-    if (x < S.W - 1) visit(i + 1);
-    if (y > 0) visit(i - S.W);
-    if (y < S.H - 1) visit(i + S.W);
-  }
-  if (!area.length) return;
 
-  // Débord sous le trait : on ne s'enfonce que dans le dégradé du bord (écart à la couleur
-  // de départ qui augmente), ce qui évite de ressortir de l'autre côté.
+  // Remplissage par segments horizontaux : une entrée de pile par segment, pas par pixel.
+  let n = 0, bx0 = sx0, bx1 = sx0, by0 = sy0, by1 = sy0;
+  const stack = [i0];
+  while (stack.length) {
+    let i = stack.pop();
+    if (!match(i)) continue;
+    const y = (i / W) | 0, row = y * W;
+    while (i > row && match(i - 1)) i--;
+    let up = false, down = false;
+    const start = i - row;
+    for (; i < row + W && match(i); i++) {
+      vis[i] = 1; area[n++] = i;
+      if (y > 0) { const m = match(i - W); if (m && !up) stack.push(i - W); up = m; }
+      if (y < H - 1) { const m = match(i + W); if (m && !down) stack.push(i + W); down = m; }
+    }
+    const end = i - row - 1;
+    if (start < bx0) bx0 = start; if (end > bx1) bx1 = end;
+    if (y < by0) by0 = y; if (y > by1) by1 = y;
+  }
+  if (!n) return;
+
+  // Débord sous le trait : on ne s'enfonce que dans le dégradé du bord.
   const diff = i => {
     const k = i * 4, da = Math.abs(src[k + 3] - tA);
     return tA === 0 ? da : Math.max(da, Math.abs(src[k] - tR), Math.abs(src[k + 1] - tG), Math.abs(src[k + 2] - tB));
   };
-  let edge = area;
-  for (let step = 0; step < S.toolOpts.fill.grow && edge.length; step++) {
-    const next = [];
-    for (const i of edge) {
-      const x = i % S.W, y = (i - x) / S.W, di = diff(i);
-      const grow = j => {
-        if (vis[j] || (mask && !mask[j * 4 + 3]) || diff(j) < di) return;
-        vis[j] = 1; next.push(j); area.push(j);
+  let from = 0;
+  for (let step = 0; step < S.toolOpts.fill.grow; step++) {
+    const to = n;
+    for (let q = from; q < to; q++) {
+      const i = area[q], x = i % W, y = (i / W) | 0;
+      const L = x > 0 && !vis[i - 1], R = x < W - 1 && !vis[i + 1], U = y > 0 && !vis[i - W], D = y < H - 1 && !vis[i + W];
+      if (!(L || R || U || D)) continue; // pixel intérieur : rien à étendre
+      const di = diff(i);
+      const grow = (j, gx, gy) => {
+        if ((mask && !mask[j * 4 + 3]) || diff(j) < di) return;
+        vis[j] = 1; area[n++] = j;
+        if (gx < bx0) bx0 = gx; if (gx > bx1) bx1 = gx;
+        if (gy < by0) by0 = gy; if (gy > by1) by1 = gy;
       };
-      if (x > 0) grow(i - 1);
-      if (x < S.W - 1) grow(i + 1);
-      if (y > 0) grow(i - S.W);
-      if (y < S.H - 1) grow(i + S.W);
+      if (L) grow(i - 1, x - 1, y);
+      if (R) grow(i + 1, x + 1, y);
+      if (U) grow(i - W, x, y - 1);
+      if (D) grow(i + W, x, y + 1);
     }
-    edge = next;
+    from = to;
+    if (n === to) break;
   }
 
+  // Seul le rectangle touché est copié, réécrit et gardé dans l'historique.
+  const bw = bx1 - bx0 + 1, bh = by1 - by0 + 1;
+  const before = dstCtx.createImageData(bw, bh);
+  for (let y = 0; y < bh; y++) {
+    const o = ((by0 + y) * W + bx0) * 4;
+    before.data.set(d.subarray(o, o + bw * 4), y * bw * 4);
+  }
+
+  const [fR, fG, fB] = hexToRgb($('color').value), fOp = S.toolOpts.fill.op / 100;
+  const fLum = rgbLum01([fR, fG, fB]);
+  const lock = !tgt.isMask && !!tgt.l.lockA;
   // Zone vide au départ : la couleur passe SOUS ce qui est déjà dessiné sur ce calque.
-  const under = before.data[idx0 + 3] === 0;
-  for (const i of area) {
-    const k = i * 4;
-    const a = fOp * (mask ? mask[k + 3] / 255 : 1);
+  const under = d[idx0 + 3] === 0;
+  for (let q = 0; q < n; q++) {
+    const k = area[q] * 4;
+    const a = mask ? fOp * mask[k + 3] / 255 : fOp;
     if (tgt.isMask) {
-      const oldA = d[k + 3] / 255, outA = oldA * (1 - a) + fLum * a;
-      d[k] = d[k + 1] = d[k + 2] = 255; d[k + 3] = Math.round(outA * 255);
+      const oldA = d[k + 3] / 255;
+      d[k] = d[k + 1] = d[k + 2] = 255; d[k + 3] = Math.round((oldA * (1 - a) + fLum * a) * 255);
       continue;
     }
-    const srcA = d[k + 3] / 255, lock = tgt.l.lockA;
-    const outA = lock ? srcA : a + srcA * (1 - a);
+    const oA = d[k + 3];
+    if (!lock && a === 1 && (!under || oA === 0)) { d[k] = fR; d[k + 1] = fG; d[k + 2] = fB; d[k + 3] = 255; continue; }
+    const srcA = oA / 255, outA = lock ? srcA : a + srcA * (1 - a);
     if (!outA) continue;
-    // Parts respectives de la nouvelle couleur et de l'ancienne.
     const wNew = lock ? a : (under ? a * (1 - srcA) : a) / outA;
     d[k] = Math.round(fR * wNew + d[k] * (1 - wNew));
     d[k + 1] = Math.round(fG * wNew + d[k + 1] * (1 - wNew));
     d[k + 2] = Math.round(fB * wNew + d[k + 2] * (1 - wNew));
     d[k + 3] = Math.round(outA * 255);
   }
-  dstCtx.putImageData(out, 0, 0);
-  pushPixelRect(tgt.l, tgt.c, 0, 0, before, out);
+  dstCtx.putImageData(full, 0, 0, bx0, by0, bw, bh);
+  const after = dstCtx.createImageData(bw, bh);
+  for (let y = 0; y < bh; y++) {
+    const o = ((by0 + y) * W + bx0) * 4;
+    after.data.set(d.subarray(o, o + bw * 4), y * bw * 4);
+  }
+  pushPixelRect(tgt.l, tgt.c, bx0, by0, before, after);
   S.cb.dirty(); if (!$('side').hidden) S.cb.ui();
   draw();
 }
