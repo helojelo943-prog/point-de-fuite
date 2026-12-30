@@ -1,6 +1,4 @@
-// Deux caches distincts : principal et bêta ne doivent jamais se purger l'un l'autre.
-const PREFIX = self.location.pathname.includes('/beta/') ? 'pdfbeta-' : 'pdf-';
-const CACHE = PREFIX + 'v18';
+const CACHE = 'pdf-v20';
 const ASSETS = [
   './',
   './index.html',
@@ -29,7 +27,7 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k.startsWith(PREFIX) && k !== CACHE).map(k => caches.delete(k))))
+      .then(keys => Promise.all(keys.filter(k => k.startsWith('pdf') && k !== CACHE).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });

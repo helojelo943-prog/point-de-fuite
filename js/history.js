@@ -9,6 +9,7 @@ export function pushEntry(e) {
   S.undo.push(e);
   if (S.undo.length > MAX_UNDO) S.undo.shift();
   S.redo = [];
+  S.rev++;
 }
 
 export function pushState(before) {
@@ -37,6 +38,7 @@ export function stepHistory(from, to, key, hooks = {}) {
   else restoreState(e[key]);
   if (e.px) toneDirty(e.px, e.x, e.y, e.x + e[key].width, e.y + e[key].height);
   to.push(e);
+  S.rev++;
   S.adding = S.pending = null;
   S.cb.ui();
   S.cb.dirty();

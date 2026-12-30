@@ -43,6 +43,7 @@ const union = (a, b) => a ? [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.ma
 
 /* Signale que des pixels (ou le masque) d'un calque ont changé dans ce rectangle. */
 export function toneDirty(l, x0, y0, x1, y1) {
+  if (l) l.rev = (l.rev || 0) + 1; // lu par la sauvegarde automatique
   const e = l && cache.get(l);
   if (e && x1 > x0 && y1 > y0) e.dirty = union(e.dirty, [x0, y0, x1, y1]);
 }

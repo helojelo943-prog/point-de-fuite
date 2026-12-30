@@ -108,9 +108,6 @@ export const LAYER_DEFAULTS = Object.freeze({
   mask: null
 });
 
-// La version bêta (/beta/) a son propre stockage, pour ne pas toucher aux dessins principaux.
-export const NS = location.pathname.includes('/beta/') ? '-beta' : '';
-
 export const view = $('view');
 export const vx = view.getContext('2d');
 
@@ -119,6 +116,7 @@ export const S = {
   W: 2560,
   H: 1440,
   layers: [],
+  rev: 0,
   active: 0,
   editMask: false,
   layerSeq: 1,
@@ -200,7 +198,7 @@ export const S = {
 };
 
 try {
-  const sv = JSON.parse(localStorage.getItem('pdf-tool-opts' + NS) || 'null');
+  const sv = JSON.parse(localStorage.getItem('pdf-tool-opts') || 'null');
   if (sv) {
     if (sv.fill) {
       if (sv.fill.src === 'layer' || sv.fill.src === 'all') S.toolOpts.fill.src = sv.fill.src;
@@ -218,12 +216,12 @@ try {
 } catch {}
 
 try {
-  const m = localStorage.getItem('pdf-sel-mode' + NS);
+  const m = localStorage.getItem('pdf-sel-mode');
   if (['new', 'add', 'sub', 'int'].includes(m)) S.selMode = m;
 } catch {}
 
 export const saveToolOpts = () => {
-  try { localStorage.setItem('pdf-tool-opts' + NS, JSON.stringify(S.toolOpts)); } catch {}
+  try { localStorage.setItem('pdf-tool-opts', JSON.stringify(S.toolOpts)); } catch {}
 };
 
 export const EMPTY_RECT = () => [1e9, 1e9, -1e9, -1e9];
