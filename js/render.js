@@ -155,14 +155,12 @@ export function renderNodeList(dst, parentId, isExport, depth = 0) {
       const toned = n.tone?.on && !S.noTone && !(!isExport && i === S.active && (S.curves || S.tr));
       if (toned) {
         src = toneCanvas(n, src, mC, !isExport && i === S.active ? S.cur : null);
-        if (!isExport) dst.imageSmoothingEnabled = S.cam.s <= 1;
       } else if (mC) src = applyMaskToCanvas(src, mC);
       dst.globalAlpha = toned ? 1 : n.op;
       dst.globalCompositeOperation = n.blend || 'source-over';
       dst.drawImage(src, 0, 0);
       dst.globalCompositeOperation = 'source-over';
       dst.globalAlpha = 1;
-      dst.imageSmoothingEnabled = true;
     }
   }
 }
@@ -307,7 +305,10 @@ export function render() {
   vx.setTransform(rc, rs, -rs, rc, camX(d), camY(d));
   vx.fillStyle = '#fff';
   vx.fillRect(0, 0, S.W, S.H);
+  // Au-delà de 100 % : vrais pixels, sans lissage d'affichage.
+  vx.imageSmoothingEnabled = S.cam.s <= 1;
   renderNodeList(vx, null, false);
+  vx.imageSmoothingEnabled = true;
   drawGuides(vx, S.cam.s);
   if ((S.showGuides && S.tool === 'persp') || S.adding) drawHandles();
   if (!S.tr && (hasSel() || S.selPts.length)) drawSelection(vx, S.cam.s);
