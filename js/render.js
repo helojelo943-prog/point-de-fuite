@@ -166,20 +166,16 @@ let fx = null, fxc = null, hatch = null, hatchSize = 0, hatchTimer = 0;
 function paintHatch() {
   const d = devicePixelRatio || 1;
   if (fx.width !== view.width || fx.height !== view.height) { fx.width = view.width; fx.height = view.height; }
-  const n = Math.round(14 * d);
+  const n = Math.round(16 * d);
   if (hatchSize !== n) {
     const t = document.createElement('canvas');
     t.width = t.height = n;
     const g = t.getContext('2d');
-    g.lineWidth = n * 0.22;
-    const lines = (color, shift) => {
-      g.strokeStyle = color;
-      g.beginPath();
-      for (let k = -2; k <= 2; k++) { g.moveTo(k * n + shift, n); g.lineTo((k + 1) * n + shift, 0); }
-      g.stroke();
-    };
-    lines('rgba(40,44,52,.34)', 0);
-    lines('rgba(255,255,255,.34)', n * 0.3);
+    g.lineWidth = n * 0.2;
+    g.strokeStyle = 'rgba(105,112,125,.22)';
+    g.beginPath();
+    for (let k = -2; k <= 2; k++) { g.moveTo(k * n - n, 2 * n); g.lineTo(k * n + 2 * n, -n); }
+    g.stroke();
     hatch = fxc.createPattern(t, 'repeat');
     hatchSize = n;
   }
@@ -187,13 +183,17 @@ function paintHatch() {
   fxc.setTransform(1, 0, 0, 1, 0, 0);
   fxc.globalCompositeOperation = 'source-over';
   fxc.clearRect(0, 0, fx.width, fx.height);
+  // La toile sert seulement de découpe ; les barres sont peintes en repère écran (orientation fixe).
+  fxc.save();
   fxc.setTransform(rc, rs, -rs, rc, camX(d), camY(d));
   fxc.beginPath();
   fxc.rect(0, 0, S.W, S.H);
-  // Le tracé reste calé sur la toile ; seul le motif défile, en coordonnées écran.
-  fxc.setTransform(1, 0, 0, 1, (performance.now() * 0.014 * d) % n, 0);
+  fxc.clip();
+  const off = (performance.now() * 0.005 * d) % n;
+  fxc.setTransform(1, 0, 0, 1, off, 0);
   fxc.fillStyle = hatch;
-  fxc.fill();
+  fxc.fillRect(-off, 0, fx.width, fx.height);
+  fxc.restore();
   fxc.setTransform(rc, rs, -rs, rc, camX(d), camY(d));
   fxc.globalCompositeOperation = 'destination-out';
   fxc.drawImage(S.selMask, 0, 0);
