@@ -141,7 +141,7 @@ export const S = {
     gomme: { size: 40, op: 100 }
   },
   toolOpts: {
-    fill: { src: 'all', tol: 24, op: 100 },
+    fill: { src: 'all', tol: 24, op: 100, grow: 3 },
     pick: { src: 'all' },
     encre: { min: 15, stab: 0, aa: true }
   },
@@ -205,6 +205,7 @@ try {
     if (sv.fill) {
       if (sv.fill.src === 'layer' || sv.fill.src === 'all') S.toolOpts.fill.src = sv.fill.src;
       if (Number.isFinite(+sv.fill.tol)) S.toolOpts.fill.tol = clamp(+sv.fill.tol, 0, 100);
+      if (Number.isFinite(+sv.fill.grow)) S.toolOpts.fill.grow = clamp(+sv.fill.grow, 0, 8);
       if (Number.isFinite(+sv.fill.op)) S.toolOpts.fill.op = clamp(+sv.fill.op, 5, 100);
     }
     if (sv.pick && (sv.pick.src === 'layer' || sv.pick.src === 'all')) S.toolOpts.pick.src = sv.pick.src;

@@ -467,33 +467,61 @@ export function floodFillAt(p) {
     if (da > tol) return false;
     return Math.abs(src[k] - tR) <= tol && Math.abs(src[k + 1] - tG) <= tol && Math.abs(src[k + 2] - tB) <= tol;
   };
-  let filled = 0;
+  const area = [];
+  const visit = j => { if (!vis[j] && match(j)) { vis[j] = 1; stack[sp++] = j; } };
   while (sp > 0) {
-    const i = stack[--sp], x = i % S.W, y = (i - x) / S.W, k = i * 4;
-    const mA = mask ? mask[k + 3] / 255 : 1, a = fOp * mA;
+    const i = stack[--sp], x = i % S.W, y = (i - x) / S.W;
+    area.push(i);
+    if (x > 0) visit(i - 1);
+    if (x < S.W - 1) visit(i + 1);
+    if (y > 0) visit(i - S.W);
+    if (y < S.H - 1) visit(i + S.W);
+  }
+  if (!area.length) return;
+
+  // Débord sous le trait : on ne s'enfonce que dans le dégradé du bord (écart à la couleur
+  // de départ qui augmente), ce qui évite de ressortir de l'autre côté.
+  const diff = i => {
+    const k = i * 4, da = Math.abs(src[k + 3] - tA);
+    return tA === 0 ? da : Math.max(da, Math.abs(src[k] - tR), Math.abs(src[k + 1] - tG), Math.abs(src[k + 2] - tB));
+  };
+  let edge = area;
+  for (let step = 0; step < S.toolOpts.fill.grow && edge.length; step++) {
+    const next = [];
+    for (const i of edge) {
+      const x = i % S.W, y = (i - x) / S.W, di = diff(i);
+      const grow = j => {
+        if (vis[j] || (mask && !mask[j * 4 + 3]) || diff(j) < di) return;
+        vis[j] = 1; next.push(j); area.push(j);
+      };
+      if (x > 0) grow(i - 1);
+      if (x < S.W - 1) grow(i + 1);
+      if (y > 0) grow(i - S.W);
+      if (y < S.H - 1) grow(i + S.W);
+    }
+    edge = next;
+  }
+
+  // Zone vide au départ : la couleur passe SOUS ce qui est déjà dessiné sur ce calque.
+  const under = before.data[idx0 + 3] === 0;
+  for (const i of area) {
+    const k = i * 4;
+    const a = fOp * (mask ? mask[k + 3] / 255 : 1);
     if (tgt.isMask) {
       const oldA = d[k + 3] / 255, outA = oldA * (1 - a) + fLum * a;
       d[k] = d[k + 1] = d[k + 2] = 255; d[k + 3] = Math.round(outA * 255);
-    } else {
-      const srcA = d[k + 3] / 255, outA = a + srcA * (1 - a);
-      if (tgt.l.lockA) {
-        d[k] = Math.round(fR * a + d[k] * (1 - a));
-        d[k + 1] = Math.round(fG * a + d[k + 1] * (1 - a));
-        d[k + 2] = Math.round(fB * a + d[k + 2] * (1 - a));
-      } else if (outA > 0) {
-        d[k] = Math.round((fR * a + d[k] * srcA * (1 - a)) / outA);
-        d[k + 1] = Math.round((fG * a + d[k + 1] * srcA * (1 - a)) / outA);
-        d[k + 2] = Math.round((fB * a + d[k + 2] * srcA * (1 - a)) / outA);
-        d[k + 3] = Math.round(outA * 255);
-      }
+      continue;
     }
-    filled++;
-    if (x > 0 && !vis[i - 1] && match(i - 1)) { vis[i - 1] = 1; stack[sp++] = i - 1; }
-    if (x < S.W - 1 && !vis[i + 1] && match(i + 1)) { vis[i + 1] = 1; stack[sp++] = i + 1; }
-    if (y > 0 && !vis[i - S.W] && match(i - S.W)) { vis[i - S.W] = 1; stack[sp++] = i - S.W; }
-    if (y < S.H - 1 && !vis[i + S.W] && match(i + S.W)) { vis[i + S.W] = 1; stack[sp++] = i + S.W; }
+    const srcA = d[k + 3] / 255, lock = tgt.l.lockA;
+    const outA = lock ? srcA : a + srcA * (1 - a);
+    if (!outA) continue;
+    // Parts respectives de la nouvelle couleur et de l'ancienne.
+    const wNew = lock ? a : (under ? a * (1 - srcA) : a) / outA;
+    d[k] = Math.round(fR * wNew + d[k] * (1 - wNew));
+    d[k + 1] = Math.round(fG * wNew + d[k + 1] * (1 - wNew));
+    d[k + 2] = Math.round(fB * wNew + d[k + 2] * (1 - wNew));
+    d[k + 3] = Math.round(outA * 255);
   }
-  if (!filled) return;
   dstCtx.putImageData(out, 0, 0);
   pushPixelRect(tgt.l, tgt.c, 0, 0, before, out);
   S.cb.dirty(); if (!$('side').hidden) S.cb.ui();
@@ -578,7 +606,10 @@ export function renderToolProps() {
     const tRng = el('input', { type: 'range', min: 0, max: 100, value: o.tol, oninput: e => { o.tol = +e.target.value; tVal.textContent = o.tol + '%'; saveToolOpts(); } });
     const oVal = el('span', { textContent: o.op + '%' });
     const oRng = el('input', { type: 'range', min: 5, max: 100, value: o.op, oninput: e => { o.op = +e.target.value; oVal.textContent = o.op + '%'; saveToolOpts(); } });
+    const gVal = el('span', { textContent: o.grow + ' px' });
+    const gRng = el('input', { type: 'range', min: 0, max: 8, value: o.grow, oninput: e => { o.grow = +e.target.value; gVal.textContent = o.grow + ' px'; saveToolOpts(); } });
     box.append(
+      el('div', { className: 'tp-row' }, el('div', { className: 'tp-lbl' }, el('span', { textContent: 'Débord sous le trait' }), gVal), gRng),
       el('div', { className: 'tp-row' }, el('div', { className: 'tp-lbl' }, el('span', { textContent: 'Tolérance' }), tVal), tRng),
       el('div', { className: 'tp-row' }, el('div', { className: 'tp-lbl' }, el('span', { textContent: 'Opacité' }), oVal), oRng)
     );
