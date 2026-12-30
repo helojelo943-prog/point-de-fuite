@@ -96,6 +96,10 @@ export function flushStroke() {
     const r = S.cur.toneRect;
     S.cur.toneRect = r ? [Math.min(r[0], f[0]), Math.min(r[1], f[1]), Math.max(r[2], f[2]), Math.max(r[3], f[3])] : f.slice();
   }
+  if (f[2] > f[0]) {
+    const r = S.cur.compRect;
+    S.cur.compRect = r ? [Math.min(r[0], f[0]), Math.min(r[1], f[1]), Math.max(r[2], f[2]), Math.max(r[3], f[3])] : f.slice();
+  }
   S.cur.fresh = EMPTY_RECT();
 }
 

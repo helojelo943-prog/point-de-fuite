@@ -292,6 +292,51 @@ export function drawTr() {
   });
 }
 
+/* ---------- image composée ---------- */
+// La toile complète n'est recomposée que si son contenu change : déplacer / zoomer ne fait que la redessiner.
+let comp = null, cx = null, compKey = '';
+const ids = new WeakMap();
+let nextRef = 1;
+const ref = o => { if (!o) return 0; let n = ids.get(o); if (!n) ids.set(o, n = nextRef++); return n; };
+
+const contentKey = () => [S.rev, S.W, S.H, ...S.layers.map(l => [
+  ref(l), ref(l.c), l.vis, l.op, l.blend, l.parentId,
+  l.mask ? ref(l.mask.c) + ':' + l.mask.vis : '',
+  l.tone ? [l.tone.on, l.tone.lpi, l.tone.angle].join(':') : ''
+].join())].join('|');
+
+function compose(rect) {
+  // Pendant un trait, tous les canvas intermédiaires sont découpés sur la zone touchée.
+  const list = rect ? [cx, S.tx, S.layerWorkCtx, S.liveMaskCtx, S.swx, ...S.grpPool.map(p => p.ctx)].filter(Boolean) : [];
+  for (const g of list) {
+    g.save();
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.beginPath();
+    g.rect(rect[0] - 2, rect[1] - 2, rect[2] - rect[0] + 4, rect[3] - rect[1] + 4);
+    g.clip();
+  }
+  cx.fillStyle = '#fff';
+  cx.fillRect(0, 0, S.W, S.H);
+  renderNodeList(cx, null, false);
+  for (const g of list) g.restore();
+}
+
+function composed() {
+  if (!comp) { comp = document.createElement('canvas'); cx = comp.getContext('2d'); }
+  if (comp.width !== S.W || comp.height !== S.H) { comp.width = S.W; comp.height = S.H; compKey = ''; }
+  const cur = S.cur;
+  if (cur || S.curves || S.tr) {
+    if (!cur) compose(null);
+    else if (!cur.composed) { compose(null); cur.composed = true; cur.compRect = null; }
+    else if (cur.compRect) { compose(cur.compRect); cur.compRect = null; }
+    compKey = '';
+  } else {
+    const key = contentKey();
+    if (key !== compKey) { compose(null); compKey = key; }
+  }
+  return comp;
+}
+
 export function render() {
   raf = 0;
   const r = view.getBoundingClientRect(), d = devicePixelRatio || 1;
@@ -303,11 +348,9 @@ export function render() {
   vx.clearRect(0, 0, view.width, view.height);
   const rc = Math.cos(S.cam.r) * S.cam.s * d, rs = Math.sin(S.cam.r) * S.cam.s * d;
   vx.setTransform(rc, rs, -rs, rc, camX(d), camY(d));
-  vx.fillStyle = '#fff';
-  vx.fillRect(0, 0, S.W, S.H);
   // Au-delà de 100 % : vrais pixels, sans lissage d'affichage.
   vx.imageSmoothingEnabled = S.cam.s <= 1;
-  renderNodeList(vx, null, false);
+  vx.drawImage(composed(), 0, 0);
   vx.imageSmoothingEnabled = true;
   drawGuides(vx, S.cam.s);
   if ((S.showGuides && S.tool === 'persp') || S.adding) drawHandles();

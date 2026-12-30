@@ -119,6 +119,7 @@ export const S = {
   W: 2560,
   H: 1440,
   layers: [],
+  rev: 0,
   active: 0,
   editMask: false,
   layerSeq: 1,
