@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>PdF Bêta</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>body{margin:0}[hidden]{display:none!important}</style>
+<meta name="claude:search" content="Application de dessin au stylet pour iPad avec guides de perspective. On trace des arêtes pour placer autant de points de fuite que voulu, on dessine au crayon avec aimantation, sélection lasso avancée (remplacer, ajouter, soustraire, intersecter), rotation et quick pinch, scrub 3 doigts, calques, courbes et export PNG.">
+<link rel="stylesheet" href="./css/app.css">
+</head>
+<body>
+<div id="stage"><canvas id="view"></canvas></div>
+<div id="tl" class="float"><button id="bMenu" data-i="menu" aria-label="Menu"></button><button id="bUndo" data-i="undo" aria-label="Annuler"></button><button id="bRedo" data-i="redo" aria-label="Rétablir"></button></div>
+<div id="tr" class="float">
+  <button id="bSnap" class="on" data-i="magnet" aria-label="Aimant"></button>
+  <button id="bGuides" class="on" data-i="eye" aria-label="Masquer tous les guides"></button>
+  <button id="bFit" data-i="fit" aria-label="Recadrer"></button>
+  <button id="bFs" data-i="fs" aria-label="Plein écran"></button>
+  <button id="bPersp" data-i="vp" aria-label="Points de fuite"></button>
+  <button id="bLayers" data-i="layers" aria-label="Calques"></button>
+</div>
+<button id="fsExit" class="float" data-i="fsExit" aria-label="Quitter le plein écran" hidden></button>
+<button id="rotReset" class="float" data-i="rot" aria-label="Remettre la rotation à 0°" hidden><span id="rotVal">0°</span></button>
+<div id="menu" class="float" hidden>
+<button id="bNew" data-i="new">Nouveau</button>
+<label><span data-i="image"></span>Importer une image<input id="fImg" type="file" accept="image/*"></label>
+<label><span data-i="open"></span>Ouvrir un projet<input id="fProj" type="file" accept=".json,application/json"></label>
+<button id="bSave" data-i="save">Sauver le projet</button>
+<button id="bExport" data-i="export">Exporter en PNG</button>
+<label><input id="finger" type="checkbox">Dessiner au doigt</label>
+</div>
+<div id="tools" class="float">
+<button data-t="encre" data-i="ink" class="has-props" aria-label="Encre" title="Encre (re-cliquer pour les réglages)"></button>
+<button data-t="fin" class="on" data-i="fine" aria-label="Crayon fin"></button>
+<button data-t="gras" data-i="fat" aria-label="Crayon gras"></button>
+<button data-t="gomme" data-i="eraser" aria-label="Gomme"></button>
+<button data-t="fill" data-i="bucket" class="has-props" aria-label="Remplissage" title="Remplissage (re-cliquer pour les propriétés)"></button>
+<button data-t="pick" data-i="pipette" class="has-props" aria-label="Pipette" title="Pipette (re-cliquer pour les propriétés)"></button>
+<button data-t="sel" data-i="lasso" aria-label="Sélection"></button>
+<button data-t="transform" data-i="move" aria-label="Transformer"></button>
+<button data-t="persp" data-i="nodes" aria-label="Ajuster les points de fuite"></button>
+<button id="bCurves" data-i="curves" aria-label="Courbes"></button>
+<input id="color" type="color" value="#141414" aria-label="Couleur">
+<input id="size" type="range" min="1" max="100" step="0.5" aria-label="Taille"><small id="vSize"></small>
+<input id="opa" type="range" min="5" max="100" aria-label="Opacité"><small id="vOp"></small>
+</div>
+<div id="toolProps" class="float" hidden></div>
+<aside id="side" class="float" hidden>
+<div id="pL">
+<div class="row"><button id="lAdd" data-i="plus" aria-label="Nouveau calque" title="Nouveau calque"></button><button id="lGroup" data-i="folder" aria-label="Nouveau groupe" title="Grouper / Nouveau groupe"></button><button id="lMask" data-i="mask" aria-label="Ajouter un masque" title="Ajouter / basculer masque"></button><button id="lDup" data-i="dup" aria-label="Dupliquer" title="Dupliquer"></button><button id="lMerge" data-i="merge" aria-label="Fusionner" title="Fusionner avec le calque du dessous"></button><button id="lDel" data-i="trash" aria-label="Supprimer" title="Supprimer"></button></div>
+<div id="mselBar" hidden></div>
+<div id="layers"></div>
+</div>
+<div id="pV">
+<div class="row"><button id="vAdd" data-i="plus" style="width:100%">Point de fuite</button></div>
+<div id="vps"></div>
+</div>
+</aside>
+<div id="selBar" class="float" hidden>
+  <button id="sModeNew" class="mode-new on" data-i="selNew" aria-label="Remplacer la sélection" title="Remplacer la sélection"></button>
+  <button id="sModeAdd" class="mode-add" data-i="selAdd" aria-label="Ajouter à la sélection" title="Ajouter à la sélection"></button>
+  <button id="sModeSub" class="mode-sub" data-i="selSub" aria-label="Soustraire de la sélection" title="Soustraire de la sélection"></button>
+  <button id="sModeInt" class="mode-int" data-i="selInt" aria-label="Intersecter la sélection" title="Intersecter la sélection"></button>
+  <span id="sSep" class="sep"></span>
+  <button id="sUndo" data-i="undo" aria-label="Retirer le dernier segment" title="Retirer le dernier segment"></button>
+  <button id="sClose" class="on" data-i="check" aria-label="Valider le tracé" title="Valider le tracé"></button>
+  <button id="sTr" data-i="move" aria-label="Transformer la sélection" title="Transformer la sélection"></button>
+  <button id="sInv" data-i="invert" aria-label="Inverser la sélection" title="Inverser la sélection"></button>
+  <button id="sFill" data-i="bucket" aria-label="Remplir la sélection" title="Remplir la sélection"></button>
+  <button id="sErase" data-i="trash" aria-label="Effacer le contenu sélectionné" title="Effacer le contenu sélectionné"></button>
+  <button id="sClear" data-i="x" aria-label="Annuler / Désélectionner" title="Annuler / Désélectionner"></button>
+</div>
+<div id="trBar" class="float" hidden><button id="tFlip" data-i="flip" aria-label="Miroir"></button><button id="tNo" data-i="x" aria-label="Annuler la transformation"></button><button id="tOk" class="on" data-i="check" aria-label="Valider"></button></div>
+<div id="curveBox" class="box" hidden>
+<div class="row"><button id="cVal">Valeurs</button><button id="cAlpha" class="on">Opacité</button><button id="cReset">Réinitialiser</button></div>
+<canvas id="curve" width="256" height="256"></canvas>
+<small>Touche la courbe pour ajouter un point. Deux touches sur un point le retirent.</small>
+<div class="row"><button id="cOk" class="on">Valider</button><button id="cNo">Annuler</button></div>
+</div>
+
+<div id="dNew" class="modal" hidden><div class="box">
+<b>Nouveau canevas</b>
+<select id="preset"><option value="2480,3508,px">A4 (300 DPI)</option><option value="182,257,mm">B5 manga</option><option value="2560,1440,px">16:9 (2560 × 1440)</option><option value="2048,2048,px">Carré 2048</option><option value="" selected>Sur mesure</option></select>
+<div class="row">L <input id="nW" type="number" value="2560" style="width:90px"> H <input id="nH" type="number" value="1440" style="width:90px">
+<select id="unit"><option>px</option><option>cm</option><option>mm</option></select></div>
+<div class="row">DPI <input id="dpi" type="number" value="300" style="width:80px"></div>
+<small id="nInfo"></small>
+<small>Le dessin actuel sera remplacé. Sauve le projet avant si tu veux le garder.</small>
+<div class="row"><button id="nOk" class="on">Créer</button><button id="nNo">Fermer</button></div>
+</div></div>
+
+<div id="dExp" class="modal" hidden><div class="box">
+<b>Exporter en PNG</b>
+<label><input id="eBg" type="checkbox" checked> Fond blanc</label>
+<label><input id="eDraw" type="checkbox" checked> Dessin</label>
+<label><input id="eGuide" type="checkbox"> Guides de perspective</label>
+<div class="row"><button id="eOk" class="on">Exporter</button><button id="eNo">Fermer</button></div>
+<img id="eImg" alt="Image exportée" hidden><small id="eHint" hidden>Appui long sur l'image pour l'enregistrer.</small>
+</div></div>
+<div id="loupe" hidden><div id="loupeRing"></div><div id="loupeTxt">#141414</div></div>
+<div id="loupeDot" hidden></div>
+<div id="msg" hidden></div>
+
+<script type="module" src="./js/app.js"></script>
+<script type="module">
+import { say } from './js/state.js';
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js');
+  navigator.serviceWorker.ready.then(()=>{if(!localStorage.getItem('offline')){say('Prête à fonctionner hors ligne.');localStorage.setItem('offline','1')}});
+}
+navigator.storage?.persist?.();
+</script>
+</body>
+</html>
