@@ -161,24 +161,12 @@ export function renderNodeList(dst, parentId, isExport, depth = 0) {
 }
 
 /* ---------- hachures hors sélection ---------- */
-let fx = null, fxc = null, hatch = null, hatchSize = 0, hatchTimer = 0;
+let fx = null, fxc = null, hatchTimer = 0;
 
 function paintHatch() {
   const d = devicePixelRatio || 1;
   if (fx.width !== view.width || fx.height !== view.height) { fx.width = view.width; fx.height = view.height; }
   const n = Math.round(16 * d);
-  if (hatchSize !== n) {
-    const t = document.createElement('canvas');
-    t.width = t.height = n;
-    const g = t.getContext('2d');
-    g.lineWidth = n * 0.2;
-    g.strokeStyle = 'rgba(105,112,125,.22)';
-    g.beginPath();
-    for (let k = -2; k <= 2; k++) { g.moveTo(k * n - n, 2 * n); g.lineTo(k * n + 2 * n, -n); }
-    g.stroke();
-    hatch = fxc.createPattern(t, 'repeat');
-    hatchSize = n;
-  }
   const rc = Math.cos(S.cam.r) * S.cam.s * d, rs = Math.sin(S.cam.r) * S.cam.s * d;
   fxc.setTransform(1, 0, 0, 1, 0, 0);
   fxc.globalCompositeOperation = 'source-over';
@@ -190,9 +178,16 @@ function paintHatch() {
   fxc.rect(0, 0, S.W, S.H);
   fxc.clip();
   const off = (performance.now() * 0.005 * d) % n;
-  fxc.setTransform(1, 0, 0, 1, off, 0);
-  fxc.fillStyle = hatch;
-  fxc.fillRect(-off, 0, fx.width, fx.height);
+  // Droites tracées une à une en pixels écran : aucun motif, donc aucune influence de la caméra.
+  fxc.setTransform(1, 0, 0, 1, 0, 0);
+  fxc.lineWidth = n * 0.2;
+  fxc.strokeStyle = 'rgba(105,112,125,.22)';
+  fxc.beginPath();
+  for (let x = off - fx.height - n; x < fx.width + n; x += n) {
+    fxc.moveTo(x, fx.height);
+    fxc.lineTo(x + fx.height, 0);
+  }
+  fxc.stroke();
   fxc.restore();
   fxc.setTransform(rc, rs, -rs, rc, camX(d), camY(d));
   fxc.globalCompositeOperation = 'destination-out';
