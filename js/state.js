@@ -30,6 +30,7 @@ export const ICONS = {
   open: 'M3 6h6l2 3h10v10H3z',
   save: 'M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6',
   export: 'M12 15V4M8 8l4-4 4 4M5 13v7h14v-7',
+  ink: 'M12 3l6 9-4 7h-4l-4-7zM12 3v8M11 12a1 1 0 102 0 1 1 0 10-2 0M9 22h6',
   fine: 'M4 20l1-4L17 4l3 3L8 19zM14 7l3 3',
   fat: 'M4 20l1-6L14 5l5 5-9 9zM5 14l5 5M11 8l5 5',
   eraser: 'M8 20l-5-5L14 4l7 7-9 9zM8 10l7 7M12 20h9',
@@ -129,13 +130,15 @@ export const S = {
   forced: null,
   fs: false,
   brush: {
+    encre: { size: 8, op: 100 },
     fin: { size: 4, op: 100 },
     gras: { size: 28, op: 80 },
     gomme: { size: 40, op: 100 }
   },
   toolOpts: {
     fill: { src: 'all', tol: 24, op: 100 },
-    pick: { src: 'all' }
+    pick: { src: 'all' },
+    encre: { min: 15, stab: 0 }
   },
   toolPropsFor: null,
   fillPending: null,
@@ -200,6 +203,10 @@ try {
       if (Number.isFinite(+sv.fill.op)) S.toolOpts.fill.op = clamp(+sv.fill.op, 5, 100);
     }
     if (sv.pick && (sv.pick.src === 'layer' || sv.pick.src === 'all')) S.toolOpts.pick.src = sv.pick.src;
+    if (sv.encre) {
+      if (Number.isFinite(+sv.encre.min)) S.toolOpts.encre.min = clamp(+sv.encre.min, 0, 100);
+      if (Number.isFinite(+sv.encre.stab)) S.toolOpts.encre.stab = clamp(+sv.encre.stab, 0, 100);
+    }
   }
 } catch {}
 

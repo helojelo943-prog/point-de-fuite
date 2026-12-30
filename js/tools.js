@@ -16,19 +16,30 @@ const GR = 256;
 const grain = new Float32Array(GR * GR);
 for (let i = 0; i < grain.length; i++) grain[i] = Math.random();
 
+/* Fiches des pinceaux : un nouveau pinceau = une nouvelle fiche.
+   press : pression brute -> 0..1 ; radius : demi-largeur ; alpha : multiplicateur d'opacité. */
+const soft1 = () => 1, soft13 = pr => Math.pow(clamp(pr, 0, 1), 1.3), half = size => size / 2;
+const BRUSHES = {
+  encre: {
+    press: pr => clamp(pr / 0.8, 0, 1),
+    radius: (size, press) => { const m = S.toolOpts.encre.min / 100; return size / 2 * (m + (1 - m) * press); },
+    alpha: soft1, soft: soft1, grain: 0, spacing: r => Math.max(0.35, r * 0.16)
+  },
+  fin: { press: soft13, radius: half, alpha: p => p, soft: soft1, grain: 0.45 },
+  gras: { press: soft13, radius: (size, p, tilt) => size / 2 * (1 + tilt * 1.8), alpha: p => p, soft: r => Math.max(1, r * 0.6), grain: 0.85 },
+  gomme: { press: pr => clamp(pr / 0.65, 0, 1), radius: half, alpha: p => p, soft: soft1, grain: 0 }
+};
+
 export function dab(x, y, pr, tilt) {
   const cur = S.cur;
   const b = S.brush[cur.t];
-  let r = b.size / 2, k = b.op / 100 * 255;
-  if (cur.t === 'gras') r *= 1 + tilt * 1.8;
-  const press = cur.t === 'gomme' ? clamp(pr / 0.65, 0, 1) : Math.pow(clamp(pr, 0, 1), 1.3);
-  k *= press;
+  const def = BRUSHES[cur.t], press = def.press(pr);
+  let r = def.radius(b.size, press, tilt), k = b.op / 100 * 255 * def.alpha(press);
   if (r < 0.6) { k *= r / 0.6; r = 0.6; }
   const x0 = Math.max(0, Math.floor(x - r - 1)), x1 = Math.min(S.W - 1, Math.ceil(x + r + 1));
   const y0 = Math.max(0, Math.floor(y - r - 1)), y1 = Math.min(S.H - 1, Math.ceil(y + r + 1));
   if (x1 < x0 || y1 < y0) return;
-  const soft = cur.t === 'gras' ? Math.max(1, r * 0.6) : 1;
-  const gAmt = cur.t === 'gomme' ? 0 : (cur.t === 'gras' ? 0.85 : 0.45);
+  const soft = def.soft(r), gAmt = def.grain;
   const amask = S.amask;
   for (let j = y0; j <= y1; j++) {
     for (let i = x0; i <= x1; i++) {
@@ -59,7 +70,11 @@ export function paintTo(p) {
   const a = cur.last;
   if (!a) { dab(p.x, p.y, p.pr, p.tilt); cur.last = p; return; }
   const d = Math.hypot(p.x - a.x, p.y - a.y);
-  const sp = Math.max(0.5, S.brush[cur.t].size * 0.07);
+  const def = BRUSHES[cur.t], size = S.brush[cur.t].size;
+  // Encre : l'espacement suit la largeur réelle pour que les parties fines restent continues.
+  const sp = def.spacing
+    ? def.spacing(def.radius(size, def.press(Math.min(a.pr, p.pr)), p.tilt))
+    : Math.max(0.5, size * 0.07);
   const n = Math.floor(d / sp);
   if (!n) return;
   for (let i = 1; i <= n; i++) {
@@ -98,7 +113,10 @@ export function startStroke(p) {
     last: null,
     start: p,
     wait: [],
-    line: null
+    line: null,
+    stab: S.tool === 'encre' ? S.toolOpts.encre.stab / 100 : 0,
+    smooth: p,
+    raw: null
   };
   S.cur.snapping = S.snap && !S.cur.erase && S.showGuides && S.vps.some(v => v.vis);
   if (!S.cur.snapping) { paintTo(p); flushStroke(); draw(); }
@@ -106,6 +124,12 @@ export function startStroke(p) {
 
 export function moveStroke(p) {
   const cur = S.cur;
+  if (cur.stab) {
+    cur.raw = p;
+    const q = cur.smooth, t = 1 - cur.stab * 0.85;
+    p = { x: q.x + (p.x - q.x) * t, y: q.y + (p.y - q.y) * t, pr: q.pr + (p.pr - q.pr) * t, tilt: p.tilt };
+    cur.smooth = p;
+  }
   if (cur.snapping && !cur.line) {
     cur.wait.push(p);
     const s = cur.start, dx = p.x - s.x, dy = p.y - s.y, d = Math.hypot(dx, dy);
@@ -132,6 +156,11 @@ export function moveStroke(p) {
 export function endStroke(cancel) {
   const cur = S.cur;
   if (!cur) return;
+  // Stabilisation : le trait rattrape la position réelle du stylet au lever.
+  if (!cancel && cur.raw && !(cur.snapping && !cur.line)) {
+    paintTo(projectStroke({ ...cur.raw, pr: cur.smooth.pr }));
+    flushStroke();
+  }
   if (!cancel && cur.box[2] < 0) { paintTo(cur.start); flushStroke(); }
   const [x0, y0, x1, y1] = cur.box, w = x1 - x0, h = y1 - y0;
   if (w > 0) {
@@ -507,6 +536,18 @@ export function renderToolProps() {
   box.hidden = false; box.replaceChildren();
   const isFill = S.toolPropsFor === 'fill';
   const o = S.toolOpts[S.toolPropsFor];
+  if (S.toolPropsFor === 'encre') {
+    const row = (label, key, max) => {
+      const val = el('span', { textContent: o[key] + '%' });
+      const rng = el('input', { type: 'range', min: 0, max, value: o[key], oninput: e => { o[key] = +e.target.value; val.textContent = o[key] + '%'; saveToolOpts(); } });
+      return el('div', { className: 'tp-row' }, el('div', { className: 'tp-lbl' }, el('span', { textContent: label }), val), rng);
+    };
+    box.append(
+      el('div', { className: 'tp-head' }, el('span', { textContent: 'Encre' }), ib('x', 'Fermer', false, closeToolProps)),
+      row('Taille minimale', 'min', 100),
+      row('Stabilisation', 'stab', 100));
+    return;
+  }
   const head = el('div', { className: 'tp-head' }, el('span', { textContent: isFill ? 'Remplissage' : 'Pipette' }), ib('x', 'Fermer', false, closeToolProps));
   const seg = el('div', { className: 'tp-seg' },
     el('button', { className: o.src === 'layer' ? 'on' : '', textContent: 'Calque', onclick: () => { o.src = 'layer'; saveToolOpts(); renderToolProps(); } }),

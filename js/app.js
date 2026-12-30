@@ -402,7 +402,7 @@ function finalizeOpenSelOnToolSwitch(){
 function setTool(t){
   if(S.curves||S.cur)return;
   lastTap=null;
-  if(t===S.tool&&(t==='fill'||t==='pick')){
+  if(t===S.tool&&(t==='fill'||t==='pick'||t==='encre')){
     if(S.toolPropsFor===t)closeToolProps();else openToolProps(t);
     return;
   }
@@ -410,7 +410,7 @@ function setTool(t){
   closeToolProps();
   if(S.tool==='sel'&&t!=='sel')finalizeOpenSelOnToolSwitch();
   closeTransform(true);S.tool=t;S.adding=S.pending=null;S.fillPending=null;S.selHover=null;
-  if(t==='fin'||t==='gras')S.lastPencil=t;
+  if(t==='encre'||t==='fin'||t==='gras')S.lastPencil=t;
   if(t==='transform')openTransform();
   ui();
 }
