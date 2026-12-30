@@ -4,6 +4,7 @@ import {
   S, view, vx, ensureGrpCanvas, ensureLiveMask, ensureLayerWork,
   docToScreen, screenToDoc, $, SEL_COLORS
 } from './state.js';
+import { toneCanvas } from './tone.js';
 import { drawGuides, drawHandles, seg } from './perspective.js';
 
 let raf = 0;
@@ -150,12 +151,18 @@ export function renderNodeList(dst, parentId, isExport, depth = 0) {
     } else {
       let src = isExport ? n.c : getLayerSourceCanvas(n, i);
       const mC = isExport ? (n.mask && n.mask.vis ? n.mask.c : null) : getLayerMaskCanvas(n, i);
-      if (mC) src = applyMaskToCanvas(src, mC);
-      dst.globalAlpha = n.op;
+      // Pendant une transformation ou des courbes, le calque actif reste en gris (aperçu fluide).
+      const toned = n.tone?.on && !S.noTone && !(!isExport && i === S.active && (S.curves || S.tr));
+      if (toned) {
+        src = toneCanvas(n, src, mC, !isExport && i === S.active ? S.cur : null);
+        if (!isExport) dst.imageSmoothingEnabled = S.cam.s <= 1;
+      } else if (mC) src = applyMaskToCanvas(src, mC);
+      dst.globalAlpha = toned ? 1 : n.op;
       dst.globalCompositeOperation = n.blend || 'source-over';
       dst.drawImage(src, 0, 0);
       dst.globalCompositeOperation = 'source-over';
       dst.globalAlpha = 1;
+      dst.imageSmoothingEnabled = true;
     }
   }
 }

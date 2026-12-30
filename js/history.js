@@ -1,6 +1,7 @@
 // Historique Undo/Redo (dirty rect pour les pixels, snapshot unique pour la structure).
 
 import { S, snapshotState, restoreState } from './state.js';
+import { toneDirty } from './tone.js';
 
 const MAX_UNDO = 30;
 
@@ -15,6 +16,7 @@ export function pushState(before) {
 }
 
 export function pushPixelRect(targetLayer, targetCanvas, x, y, before, after) {
+  toneDirty(targetLayer, x, y, x + after.width, y + after.height);
   pushEntry({ px: targetLayer, c: targetCanvas, x, y, before, after });
 }
 
@@ -33,6 +35,7 @@ export function stepHistory(from, to, key, hooks = {}) {
   if (e.c) e.c.getContext('2d').putImageData(e[key], e.x, e.y);
   else if (e.px) e.px.c.getContext('2d').putImageData(e[key], e.x, e.y);
   else restoreState(e[key]);
+  if (e.px) toneDirty(e.px, e.x, e.y, e.x + e[key].width, e.y + e[key].height);
   to.push(e);
   S.adding = S.pending = null;
   S.cb.ui();

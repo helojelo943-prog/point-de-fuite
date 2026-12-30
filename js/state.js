@@ -103,6 +103,7 @@ export const LAYER_DEFAULTS = Object.freeze({
   collapsed: false,
   color: null,
   blend: 'source-over',
+  tone: null,
   mask: null
 });
 
@@ -248,6 +249,7 @@ export function layer(name, opts = {}) {
     collapsed: !!(opts.collapsed ?? LAYER_DEFAULTS.collapsed),
     color: isGroup ? (opts.color || GROUP_COLORS[0]) : LAYER_DEFAULTS.color,
     blend: opts.blend || LAYER_DEFAULTS.blend,
+    tone: opts.tone || null,
     mask: opts.mask ? { c: opts.mask.c, vis: opts.mask.vis !== false } : null
   };
 }
@@ -260,7 +262,8 @@ export function cloneLayerNode(src, newParentId = src.parentId, nameSuffix = ' c
     vis: src.vis,
     collapsed: src.collapsed,
     color: src.color,
-    blend: src.blend
+    blend: src.blend,
+    tone: src.tone
   });
   if (n.type === 'layer' && src.c) n.c.getContext('2d').drawImage(src.c, 0, 0);
   if (src.mask) {
@@ -282,6 +285,7 @@ export function serializeLayerNode(l) {
     collapsed: !!l.collapsed,
     color: l.color || null,
     blend: l.blend || LAYER_DEFAULTS.blend,
+    tone: l.tone || null,
     png: l.type === 'group' ? null : l.c.toDataURL(),
     mask: l.mask ? { vis: l.mask.vis, png: l.mask.c.toDataURL() } : null
   };
@@ -297,6 +301,7 @@ export function snapshotState() {
       collapsed: !!l.collapsed,
       color: l.color || null,
       blend: l.blend || LAYER_DEFAULTS.blend,
+      tone: l.tone || null,
       mask: l.mask ? { c: l.mask.c, vis: l.mask.vis } : null
     })),
     active: S.active,
@@ -313,6 +318,7 @@ export function restoreState(s) {
     o.l.collapsed = !!o.collapsed;
     o.l.color = o.color || null;
     o.l.blend = o.blend || LAYER_DEFAULTS.blend;
+    o.l.tone = o.tone || null;
     o.l.mask = o.mask ? { c: o.mask.c, vis: o.mask.vis } : null;
     return o.l;
   });

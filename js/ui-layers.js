@@ -2,6 +2,7 @@ import { $, GROUP_COLORS, S, activeLayer, ancestorColors, clamp, collectSubtreeI
 import { pushState } from './history.js';
 import { closeTransform, selUi } from './tools.js';
 import { applyMaskToCanvas, draw, hasSel } from './render.js';
+import { toneCanvas, TONE_DEFAULT } from './tone.js';
 import { dirty } from './io.js';
 import { syncGuidesBtn } from './app.js';
 
@@ -225,6 +226,7 @@ function buildLayerRows(container,parentId,depth){
       const cc=S.layers.filter(x=>x.parentId===l.id).length;
       main.append(el('span',{className:'lsub',textContent:cc+(cc>1?' éléments':' élément')+(l.collapsed?' · replié':'')}));
     }
+    if(!isGrp&&l.tone?.on)main.append(el('span',{className:'lsub',textContent:'Trame '+l.tone.lpi+' · '+l.tone.angle+'°'}));
     row.append(main);
     if(isSel)row.append(el('span',{className:'mcheck',title:'Sélectionné'},icon('checkS')));
     const pct=Math.round(l.op*100);
@@ -243,8 +245,26 @@ function buildLayerRows(container,parentId,depth){
         onchange:()=>{if(before)pushState(before);before=null;dirty()}});
       const drawer=el('div',{className:'opdrawer'});
       const drRails=makeRails(aCols);if(drRails)drawer.append(drRails);
-      drawer.append(el('span',{textContent:'Opacité',style:'opacity:.75'}),rng,valEl);
+      drawer.append(el('span',{textContent:l.tone?.on?'Valeur':'Opacité',style:'opacity:.75'}),rng,valEl);
       nodeWrap.append(drawer);
+      if(!isGrp){
+        const on=!!l.tone?.on;
+        const box=el('div',{className:'opdrawer tonebox'});
+        box.append(el('button',{className:'tonebtn'+(on?' on':''),textContent:on?'Trame activée':'Activer la trame',
+          onclick:()=>{const s=snapshotState();l.tone={...TONE_DEFAULT,...l.tone,on:!on};pushState(s);ui();dirty()}}));
+        if(on){
+          const slider=(label,key,min,max,unit)=>{
+            let prev=null;
+            const val=el('span',{className:'opval',textContent:l.tone[key]+unit});
+            const inp=el('input',{type:'range',min,max,value:l.tone[key],ariaLabel:label,
+              oninput:e=>{prev=prev||snapshotState();l.tone={...l.tone,[key]:+e.target.value};val.textContent=e.target.value+unit;draw()},
+              onchange:()=>{if(prev)pushState(prev);prev=null;ui();dirty()}});
+            return el('div',{className:'tonerow'},el('span',{textContent:label,style:'opacity:.75'}),inp,val);
+          };
+          box.append(slider('Densité','lpi',20,85,' lpi'),slider('Angle','angle',0,90,'°'));
+        }
+        nodeWrap.append(box);
+      }
     }
     if(l.mask){
       const mRow=el('div',{className:'item is-mask'+(isAct&&S.editMask?' on':'')+(!l.mask.vis||!l.vis||hiddenAnc?' is-dim':'')});
@@ -393,7 +413,7 @@ $('lDup').onclick=()=>ops(()=>{
     if(a.mask){const mc=mk();mc.getContext('2d').drawImage(a.mask.c,0,0);n.mask={c:mc,vis:a.mask.vis}}
     S.layers.splice(++S.active,0,n);
   }else{
-    const n=layer(a.name+' copie',{parentId:a.parentId,op:a.op,vis:a.vis});
+    const n=layer(a.name+' copie',{parentId:a.parentId,op:a.op,vis:a.vis,tone:a.tone});
     n.c.getContext('2d').drawImage(a.c,0,0);
     if(a.mask){const mc=mk();mc.getContext('2d').drawImage(a.mask.c,0,0);n.mask={c:mc,vis:a.mask.vis}}
     S.layers.splice(++S.active,0,n);
@@ -434,8 +454,9 @@ $('lMerge').onclick=()=>ops(()=>{
   const n=layer(b.name,{parentId:b.parentId}),c=n.c.getContext('2d');
   for(const l of [b,t]){
     if(!l.vis)continue;
-    const src=(l.mask&&l.mask.vis)?applyMaskToCanvas(l.c,l.mask.c):l.c;
-    c.globalAlpha=l.op;c.drawImage(src,0,0);
+    const mc=l.mask&&l.mask.vis?l.mask.c:null;
+    const src=l.tone?.on?toneCanvas(l,l.c,mc,null):mc?applyMaskToCanvas(l.c,mc):l.c;
+    c.globalAlpha=l.tone?.on?1:l.op;c.drawImage(src,0,0);
   }
   c.globalAlpha=1;
   S.layers.splice(S.active,1);

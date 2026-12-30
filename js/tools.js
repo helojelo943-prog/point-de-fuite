@@ -6,6 +6,7 @@ import {
   snapshotState
 } from './state.js';
 import { pushEntry, pushState, pushPixelRect } from './history.js';
+import { toneDirty } from './tone.js';
 import {
   draw, hasSel, ensureSelWork, maskStrokeApply, renderNodeList, trCorners
 } from './render.js';
@@ -88,6 +89,10 @@ export function paintTo(p) {
 export function flushStroke() {
   const f = S.cur.fresh;
   if (f[2] > f[0]) S.sx.putImageData(S.sdata, 0, 0, f[0], f[1], f[2] - f[0], f[3] - f[1]);
+  if (f[2] > f[0]) {
+    const r = S.cur.toneRect;
+    S.cur.toneRect = r ? [Math.min(r[0], f[0]), Math.min(r[1], f[1]), Math.max(r[2], f[2]), Math.max(r[3], f[3])] : f.slice();
+  }
   S.cur.fresh = EMPTY_RECT();
 }
 
@@ -197,6 +202,8 @@ export function endStroke(cancel) {
     }
     for (let j = y0; j < y1; j++) S.amask.fill(0, (j * S.W + x0) * 4, (j * S.W + x1) * 4);
     S.sx.clearRect(x0, y0, w, h);
+    // Couvre aussi un trait annulé, dont les points sont déjà dans le cache de trame.
+    toneDirty(cur.target.l, x0, y0, x1, y1);
   }
   S.cur = null;
   draw();
@@ -389,7 +396,7 @@ function drawSourceTo(ctx, src) {
   ctx.clearRect(0, 0, S.W, S.H);
   if (src === 'all') {
     ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, S.W, S.H);
-    renderNodeList(ctx, null, true, 0);
+    S.noTone = true; renderNodeList(ctx, null, true, 0); S.noTone = false;
     ctx.globalAlpha = 1;
   } else {
     const l = S.layers[S.active]; if (!l || !l.vis) return;
@@ -397,7 +404,7 @@ function drawSourceTo(ctx, src) {
       ctx.fillStyle = '#000'; ctx.fillRect(0, 0, S.W, S.H);
       ctx.drawImage(l.mask.c, 0, 0);
     } else if (l.type === 'group') {
-      renderNodeList(ctx, l.id, true, 0);
+      S.noTone = true; renderNodeList(ctx, l.id, true, 0); S.noTone = false;
     } else if (l.c) {
       ctx.drawImage(l.c, 0, 0);
     }

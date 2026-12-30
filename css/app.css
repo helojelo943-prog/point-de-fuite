@@ -113,6 +113,10 @@ body.fs .float:not(#fsExit):not(#rotReset),body.fs #curveBox{display:none!import
 #layers .leye svg{width:17px;height:17px}
 #layers .opdrawer{display:flex;align-items:center;gap:6px;padding:5px 8px;margin-top:2px;margin-bottom:2px;border-radius:9px;background:color-mix(in srgb,var(--ink) 5%,var(--panel));border:1px solid var(--line);font-size:11.5px}
 #layers .opdrawer input[type=range]{flex:1;min-width:0;margin:0}
+#layers .tonebox{flex-direction:column;align-items:stretch;gap:8px;padding:8px}
+#layers .tonebtn{height:38px;width:100%;border:1px solid var(--line)}
+#layers .tonerow{display:flex;align-items:center;gap:6px;min-height:34px}
+#layers .tonerow .opval{min-width:48px}
 #layers .opdrawer .opval{min-width:34px;text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
 #layers .item.dragging{opacity:.32;filter:saturate(.35)}
 #layers .item.drop-above::before,#layers .item.drop-below::after{content:"";position:absolute;left:4px;right:4px;height:3px;border-radius:2px;background:var(--accent);z-index:5;pointer-events:none;box-shadow:0 0 0 2px var(--panel)}

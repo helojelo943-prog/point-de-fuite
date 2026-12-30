@@ -1,4 +1,4 @@
-const CACHE = 'pdf-v8';
+const CACHE = 'pdf-v9';
 const ASSETS = [
   './',
   './index.html',
@@ -10,6 +10,7 @@ const ASSETS = [
   './js/render.js',
   './js/perspective.js',
   './js/tools.js',
+  './js/tone.js',
   './js/ui-layers.js',
   './js/io.js',
   './js/app.js'
