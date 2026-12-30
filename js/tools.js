@@ -36,7 +36,9 @@ export function dab(x, y, pr, tilt) {
   const b = S.brush[cur.t];
   const def = BRUSHES[cur.t], press = def.press(pr);
   let r = def.radius(b.size, press, tilt), k = b.op / 100 * 255 * def.alpha(press);
-  if (r < 0.6) { k *= r / 0.6; r = 0.6; }
+  const hard = cur.t === 'encre' && !S.toolOpts.encre.aa;
+  if (hard) r = Math.max(r, 0.72);
+  else if (r < 0.6) { k *= r / 0.6; r = 0.6; }
   const x0 = Math.max(0, Math.floor(x - r - 1)), x1 = Math.min(S.W - 1, Math.ceil(x + r + 1));
   const y0 = Math.max(0, Math.floor(y - r - 1)), y1 = Math.min(S.H - 1, Math.ceil(y + r + 1));
   if (x1 < x0 || y1 < y0) return;
@@ -46,7 +48,8 @@ export function dab(x, y, pr, tilt) {
     for (let i = x0; i <= x1; i++) {
       let cv = (r + 0.5 - Math.hypot(i + 0.5 - x, j + 0.5 - y)) / soft;
       if (cv <= 0) continue;
-      if (cv > 1) cv = 1;
+      if (hard) { if (cv < 0.5) continue; cv = 1; }
+      else if (cv > 1) cv = 1;
       let a = cv * k;
       if (gAmt) a *= 1 - gAmt * grain[(j & 255) * GR + (i & 255)] * (1.2 - press * 0.5);
       const o = (j * S.W + i) * 4;
@@ -107,7 +110,9 @@ export function startStroke(p) {
   const tgt = getEditTarget();
   if (!tgt) return;
   const h = $('color').value, rgb = hexToRgb(h), isErase = S.tool === 'gomme';
+  if (isErase && !tgt.isMask && tgt.l.lockA) { say('Alpha verrouillé : déverrouille le calque pour gommer.'); return; }
   S.cur = {
+    lock: !tgt.isMask && !!tgt.l.lockA,
     t: S.tool,
     erase: isErase,
     target: tgt,
@@ -187,11 +192,11 @@ export function endStroke(cancel) {
           S.swx.globalCompositeOperation = 'destination-in';
           S.swx.drawImage(S.selMask, bx0, by0, bw, bh, bx0, by0, bw, bh);
           S.swx.globalCompositeOperation = 'source-over';
-          c.globalCompositeOperation = cur.erase ? 'destination-out' : 'source-over';
+          c.globalCompositeOperation = cur.erase ? 'destination-out' : cur.lock ? 'source-atop' : 'source-over';
           c.drawImage(S.selWork, bx0, by0, bw, bh, bx0, by0, bw, bh);
           c.globalCompositeOperation = 'source-over';
         } else {
-          c.globalCompositeOperation = cur.erase ? 'destination-out' : 'source-over';
+          c.globalCompositeOperation = cur.erase ? 'destination-out' : cur.lock ? 'source-atop' : 'source-over';
           c.drawImage(S.stroke, 0, 0);
           c.globalCompositeOperation = 'source-over';
         }
@@ -375,6 +380,7 @@ export function selUp() { S.selClosingTap = false; selUi(); }
 export function eraseSel(silent) {
   if (!hasSel()) return;
   const tgt = getEditTarget(); if (!tgt) return;
+  if (!tgt.isMask && tgt.l.lockA) { say('Alpha verrouillé.'); return; }
   const c = tgt.c.getContext('2d'), before = c.getImageData(0, 0, S.W, S.H);
   c.save(); c.globalCompositeOperation = 'destination-out'; c.drawImage(S.selMask, 0, 0); c.restore();
   pushPixelRect(tgt.l, tgt.c, 0, 0, before, c.getImageData(0, 0, S.W, S.H));
@@ -427,7 +433,7 @@ export function fillSel() {
     if (v > 0) { c.globalAlpha = op * v; c.globalCompositeOperation = 'lighter'; c.drawImage(S.selWork, 0, 0); }
     c.restore();
   } else {
-    c.save(); c.globalAlpha = op; c.globalCompositeOperation = 'source-over'; c.drawImage(S.selWork, 0, 0); c.restore();
+    c.save(); c.globalAlpha = op; c.globalCompositeOperation = tgt.l.lockA ? 'source-atop' : 'source-over'; c.drawImage(S.selWork, 0, 0); c.restore();
   }
   pushPixelRect(tgt.l, tgt.c, 0, 0, before, c.getImageData(0, 0, S.W, S.H));
   S.cb.dirty(); if (!$('side').hidden) S.cb.ui();
@@ -470,7 +476,11 @@ export function floodFillAt(p) {
       d[k] = d[k + 1] = d[k + 2] = 255; d[k + 3] = Math.round(outA * 255);
     } else {
       const srcA = d[k + 3] / 255, outA = a + srcA * (1 - a);
-      if (outA > 0) {
+      if (tgt.l.lockA) {
+        d[k] = Math.round(fR * a + d[k] * (1 - a));
+        d[k + 1] = Math.round(fG * a + d[k + 1] * (1 - a));
+        d[k + 2] = Math.round(fB * a + d[k + 2] * (1 - a));
+      } else if (outA > 0) {
         d[k] = Math.round((fR * a + d[k] * srcA * (1 - a)) / outA);
         d[k + 1] = Math.round((fG * a + d[k + 1] * srcA * (1 - a)) / outA);
         d[k + 2] = Math.round((fB * a + d[k + 2] * srcA * (1 - a)) / outA);
@@ -554,7 +564,8 @@ export function renderToolProps() {
     box.append(
       el('div', { className: 'tp-head' }, el('span', { textContent: 'Encre' }), ib('x', 'Fermer', false, closeToolProps)),
       row('Taille minimale', 'min', 100),
-      row('Stabilisation', 'stab', 100));
+      row('Stabilisation', 'stab', 100),
+      el('button', { className: 'tp-toggle' + (o.aa ? ' on' : ''), textContent: o.aa ? 'Anticrénelage activé' : 'Anticrénelage désactivé', onclick: () => { o.aa = !o.aa; saveToolOpts(); renderToolProps(); } }));
     return;
   }
   const head = el('div', { className: 'tp-head' }, el('span', { textContent: isFill ? 'Remplissage' : 'Pipette' }), ib('x', 'Fermer', false, closeToolProps));
@@ -581,6 +592,7 @@ export function scrubErase() {
   if (S.curves) { say('Valide ou annule les courbes avant.'); return; }
   if (S.tr) { say('Valide ou annule la transformation avant.'); return; }
   const tgt = getEditTarget(); if (!tgt) return;
+  if (!tgt.isMask && tgt.l.lockA) { say('Alpha verrouillé.'); return; }
   if (hasSel()) {
     eraseSel(true);
     say(tgt.isMask ? 'Zone masquée' : 'Sélection effacée');

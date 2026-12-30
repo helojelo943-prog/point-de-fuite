@@ -51,7 +51,7 @@ export function maskStrokeApply(dstCtx, srcStroke, box, v) {
   dstCtx.restore();
 }
 
-export function compositeMaskedStroke(dstCtx, baseCanvas, isErase, box) {
+export function compositeMaskedStroke(dstCtx, baseCanvas, isErase, box, lock) {
   const [x0, y0, x1, y1] = box, w = x1 - x0, h = y1 - y0;
   dstCtx.save();
   dstCtx.setTransform(1, 0, 0, 1, 0, 0);
@@ -67,7 +67,7 @@ export function compositeMaskedStroke(dstCtx, baseCanvas, isErase, box) {
     S.swx.globalCompositeOperation = 'destination-in';
     S.swx.drawImage(S.selMask, x0, y0, w, h, x0, y0, w, h);
     S.swx.globalCompositeOperation = 'source-over';
-    dstCtx.globalCompositeOperation = isErase ? 'destination-out' : 'source-over';
+    dstCtx.globalCompositeOperation = isErase ? 'destination-out' : lock ? 'source-atop' : 'source-over';
     dstCtx.drawImage(S.selWork, x0, y0, w, h, x0, y0, w, h);
     dstCtx.globalCompositeOperation = 'source-over';
   }
@@ -92,12 +92,12 @@ function getLayerSourceCanvas(l, i) {
   let src = l.c;
   if (i === S.active && !S.editMask && S.cur) {
     if (hasSel()) {
-      compositeMaskedStroke(S.tx, l.c, S.cur.erase, S.cur.box);
+      compositeMaskedStroke(S.tx, l.c, S.cur.erase, S.cur.box, S.cur.lock);
     } else {
       S.tx.globalCompositeOperation = 'source-over';
       S.tx.clearRect(0, 0, S.W, S.H);
       S.tx.drawImage(l.c, 0, 0);
-      S.tx.globalCompositeOperation = S.cur.erase ? 'destination-out' : 'source-over';
+      S.tx.globalCompositeOperation = S.cur.erase ? 'destination-out' : S.cur.lock ? 'source-atop' : 'source-over';
       S.tx.drawImage(S.stroke, 0, 0);
     }
     src = S.tmp;

@@ -55,6 +55,7 @@ body.fs .float:not(#fsExit):not(#rotReset),body.fs #curveBox{display:none!import
 #toolProps .tp-head button{min-width:28px;height:28px;padding:0}
 #toolProps .tp-seg{display:flex;gap:4px;background:var(--bg);padding:3px;border-radius:10px}
 #toolProps .tp-seg button{flex:1;height:32px;min-width:0;padding:0 6px;font-size:12px;border-radius:8px}
+#toolProps .tp-toggle{height:36px;border:1px solid var(--line);font-size:12px}
 #toolProps .tp-row{display:flex;flex-direction:column;gap:2px}
 #toolProps .tp-lbl{display:flex;justify-content:space-between;font-size:12px;opacity:.85}
 #toolProps input[type=range]{width:100%;margin:0}

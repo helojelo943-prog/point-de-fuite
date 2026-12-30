@@ -41,7 +41,7 @@ $('eOk').onclick=()=>{
   c.globalAlpha=1;if($('eGuide').checked)drawGuides(c,Math.min(1,1200/Math.max(S.W,S.H)),true);
   out.toBlob(b=>save('dessin.png',b),'image/png');
 };
-const project_=()=>({v:2,W: S.W,H: S.H,active: S.active,editMask: S.editMask,layerSeq: S.layerSeq,vps: S.vps,nextId: S.nextId,showGuides: S.showGuides,brush: S.brush,layers:S.layers.map(l=>({id:l.id,type:l.type||'layer',parentId:l.parentId??null,name:l.name,op:l.op,vis:l.vis,collapsed:!!l.collapsed,color:l.color||null,tone:l.tone||null,png:l.type==='group'?null:l.c.toDataURL(),mask:l.mask?{vis:l.mask.vis,png:l.mask.c.toDataURL()}:null}))});
+const project_=()=>({v:2,W: S.W,H: S.H,active: S.active,editMask: S.editMask,layerSeq: S.layerSeq,vps: S.vps,nextId: S.nextId,showGuides: S.showGuides,brush: S.brush,layers:S.layers.map(l=>({id:l.id,type:l.type||'layer',parentId:l.parentId??null,name:l.name,op:l.op,vis:l.vis,collapsed:!!l.collapsed,color:l.color||null,tone:l.tone||null,lockA:!!l.lockA,png:l.type==='group'?null:l.c.toDataURL(),mask:l.mask?{vis:l.mask.vis,png:l.mask.c.toDataURL()}:null}))});
 async function load(p){
   if(!(p&&(p.v===1||p.v===2)&&ok(p.W,p.H)&&p.layers?.length))throw new Error('format');
   const imgs=await Promise.all(p.layers.map(l=>l.png?loadImg(l.png):Promise.resolve(null)));
@@ -50,7 +50,7 @@ async function load(p){
   let maxSeq=p.layerSeq||1;S.multiSel.clear();S.openOpId=null;S.justMovedId=null;
   S.layers=p.layers.map((l,i)=>{
     const m=/^n(\d+)$/.exec(String(l.id||''));if(m)maxSeq=Math.max(maxSeq,+m[1]+1);
-    const n=layer(String(l.name),{id:l.id,type:l.type||'layer',parentId:l.parentId??null,op:+l.op,vis:!!l.vis,collapsed:!!l.collapsed,color:l.color||null,tone:l.tone||null});
+    const n=layer(String(l.name),{id:l.id,type:l.type||'layer',parentId:l.parentId??null,op:+l.op,vis:!!l.vis,collapsed:!!l.collapsed,color:l.color||null,tone:l.tone||null,lockA:!!l.lockA});
     if(n.type==='layer'&&imgs[i])n.c.getContext('2d').drawImage(imgs[i],0,0);
     if(mImgs[i]){const mc=mk();mc.getContext('2d').drawImage(mImgs[i],0,0);normalizeMaskCanvas(mc);n.mask={c:mc,vis:l.mask.vis!==false}}
     return n;

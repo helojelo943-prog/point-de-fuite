@@ -226,6 +226,7 @@ function buildLayerRows(container,parentId,depth){
       const cc=S.layers.filter(x=>x.parentId===l.id).length;
       main.append(el('span',{className:'lsub',textContent:cc+(cc>1?' éléments':' élément')+(l.collapsed?' · replié':'')}));
     }
+    if(!isGrp&&l.lockA)main.append(el('span',{className:'lsub',textContent:'Alpha verrouillé'}));
     if(!isGrp&&l.tone?.on)main.append(el('span',{className:'lsub',textContent:'Trame '+l.tone.lpi+' · '+l.tone.angle+'°'}));
     row.append(main);
     if(isSel)row.append(el('span',{className:'mcheck',title:'Sélectionné'},icon('checkS')));
@@ -250,6 +251,8 @@ function buildLayerRows(container,parentId,depth){
       if(!isGrp){
         const on=!!l.tone?.on;
         const box=el('div',{className:'opdrawer tonebox'});
+        box.append(el('button',{className:'tonebtn'+(l.lockA?' on':''),textContent:l.lockA?'Alpha verrouillé':"Verrouiller l'alpha",
+          onclick:()=>{const s=snapshotState();l.lockA=!l.lockA;pushState(s);ui();dirty()}}));
         box.append(el('button',{className:'tonebtn'+(on?' on':''),textContent:on?'Trame activée':'Activer la trame',
           onclick:()=>{const s=snapshotState();l.tone={...TONE_DEFAULT,...l.tone,on:!on};pushState(s);ui();dirty()}}));
         if(on){
@@ -413,7 +416,7 @@ $('lDup').onclick=()=>ops(()=>{
     if(a.mask){const mc=mk();mc.getContext('2d').drawImage(a.mask.c,0,0);n.mask={c:mc,vis:a.mask.vis}}
     S.layers.splice(++S.active,0,n);
   }else{
-    const n=layer(a.name+' copie',{parentId:a.parentId,op:a.op,vis:a.vis,tone:a.tone});
+    const n=layer(a.name+' copie',{parentId:a.parentId,op:a.op,vis:a.vis,tone:a.tone,lockA:a.lockA});
     n.c.getContext('2d').drawImage(a.c,0,0);
     if(a.mask){const mc=mk();mc.getContext('2d').drawImage(a.mask.c,0,0);n.mask={c:mc,vis:a.mask.vis}}
     S.layers.splice(++S.active,0,n);
