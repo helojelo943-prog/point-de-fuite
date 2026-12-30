@@ -24,7 +24,11 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 #menu input[type=file]{display:none}
 #side{right:max(10px,env(safe-area-inset-right));top:calc(66px + env(safe-area-inset-top));width:264px;max-height:calc(100% - 90px - env(safe-area-inset-top));overflow-y:auto;flex-direction:column;padding:8px}
 #trBar,#selBar{left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 20px)}
-#selBar .sep{width:1px;height:24px;background:var(--line);align-self:center;margin:0 3px}
+#selFx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#trBar,#selBar{padding:6px;gap:4px;border-radius:18px}
+#trBar button,#selBar button{min-width:54px;height:54px;border-radius:13px}
+#trBar button svg,#selBar button svg{width:27px;height:27px}
+#selBar .sep{width:1px;height:34px;background:var(--line);align-self:center;margin:0 3px}
 #selBar button.mode-new.on{background:#1763c6;color:#fff}
 #selBar button.mode-add.on{background:#2f9e44;color:#fff}
 #selBar button.mode-sub.on{background:#e03131;color:#fff}
@@ -43,7 +47,7 @@ body.fs .float:not(#fsExit):not(#rotReset),body.fs #curveBox{display:none!import
 .box{background:var(--panel);border-radius:14px;padding:14px;max-width:340px;width:100%;max-height:92%;overflow:auto;display:flex;flex-direction:column;gap:8px}
 #curveBox{position:fixed;left:80px;bottom:12px;z-index:4;width:284px;box-shadow:0 2px 12px rgba(0,0,0,.25)}
 #curve{width:256px;height:256px;touch-action:none}
-#msg{position:fixed;left:50%;bottom:74px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 12px;border-radius:8px;z-index:9;width:max-content;max-width:80%;pointer-events:none}
+#msg{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 12px;border-radius:8px;z-index:9;width:max-content;max-width:80%;pointer-events:none}
 #tools button.has-props{position:relative}
 #tools button.has-props.on::after{content:"";position:absolute;right:4px;bottom:4px;width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.75}
 #toolProps{left:calc(max(10px,env(safe-area-inset-left)) + 56px);top:calc(66px + env(safe-area-inset-top));flex-direction:column;gap:8px;padding:10px 12px;width:214px;z-index:5}

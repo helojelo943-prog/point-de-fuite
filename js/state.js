@@ -210,6 +210,11 @@ try {
   }
 } catch {}
 
+try {
+  const m = localStorage.getItem('pdf-sel-mode');
+  if (['new', 'add', 'sub', 'int'].includes(m)) S.selMode = m;
+} catch {}
+
 export const saveToolOpts = () => {
   try { localStorage.setItem('pdf-tool-opts', JSON.stringify(S.toolOpts)); } catch {}
 };

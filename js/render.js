@@ -160,15 +160,64 @@ export function renderNodeList(dst, parentId, isExport, depth = 0) {
   }
 }
 
-export function drawSelection(c, scale) {
-  if (hasSel()) {
-    c.save();
-    c.beginPath();
-    c.rect(0, 0, S.W, S.H);
-    c.clip();
-    c.drawImage(S.selOverlay, 0, 0);
-    c.restore();
+/* ---------- hachures hors sélection ---------- */
+let fx = null, fxc = null, hatch = null, hatchSize = 0, hatchTimer = 0;
+
+function paintHatch() {
+  const d = devicePixelRatio || 1;
+  if (fx.width !== view.width || fx.height !== view.height) { fx.width = view.width; fx.height = view.height; }
+  const n = Math.round(14 * d);
+  if (hatchSize !== n) {
+    const t = document.createElement('canvas');
+    t.width = t.height = n;
+    const g = t.getContext('2d');
+    g.lineWidth = n * 0.22;
+    const lines = (color, shift) => {
+      g.strokeStyle = color;
+      g.beginPath();
+      for (let k = -2; k <= 2; k++) { g.moveTo(k * n + shift, n); g.lineTo((k + 1) * n + shift, 0); }
+      g.stroke();
+    };
+    lines('rgba(40,44,52,.34)', 0);
+    lines('rgba(255,255,255,.34)', n * 0.3);
+    hatch = fxc.createPattern(t, 'repeat');
+    hatchSize = n;
   }
+  const rc = Math.cos(S.cam.r) * S.cam.s * d, rs = Math.sin(S.cam.r) * S.cam.s * d;
+  fxc.setTransform(1, 0, 0, 1, 0, 0);
+  fxc.globalCompositeOperation = 'source-over';
+  fxc.clearRect(0, 0, fx.width, fx.height);
+  fxc.setTransform(rc, rs, -rs, rc, camX(d), camY(d));
+  fxc.beginPath();
+  fxc.rect(0, 0, S.W, S.H);
+  // Le tracé reste calé sur la toile ; seul le motif défile, en coordonnées écran.
+  fxc.setTransform(1, 0, 0, 1, (performance.now() * 0.014 * d) % n, 0);
+  fxc.fillStyle = hatch;
+  fxc.fill();
+  fxc.setTransform(rc, rs, -rs, rc, camX(d), camY(d));
+  fxc.globalCompositeOperation = 'destination-out';
+  fxc.drawImage(S.selMask, 0, 0);
+}
+
+function syncHatch() {
+  const on = !S.tr && hasSel();
+  if (!on) {
+    if (hatchTimer) { clearInterval(hatchTimer); hatchTimer = 0; }
+    if (fx) fx.hidden = true;
+    return;
+  }
+  if (!fx) {
+    fx = document.createElement('canvas');
+    fx.id = 'selFx';
+    fxc = fx.getContext('2d');
+    view.after(fx);
+  }
+  fx.hidden = false;
+  paintHatch();
+  if (!hatchTimer) hatchTimer = setInterval(() => { if (!S.tr && hasSel()) paintHatch(); else syncHatch(); }, 50);
+}
+
+export function drawSelection(c, scale) {
   if (!S.selPts.length) return;
   const col = SEL_COLORS[S.selMode] || '#1763c6';
   c.save();
@@ -254,6 +303,7 @@ export function render() {
   drawGuides(vx, S.cam.s);
   if ((S.showGuides && S.tool === 'persp') || S.adding) drawHandles();
   if (!S.tr && (hasSel() || S.selPts.length)) drawSelection(vx, S.cam.s);
+  syncHatch();
   if (S.tr) drawTr();
   if (S.pending) {
     vx.strokeStyle = '#e0245e';

@@ -259,7 +259,7 @@ export function selUi() {
 
 export function clearSel() {
   S.selPts = []; S.selUndo = []; S.selHover = null; S.selClosingTap = false;
-  S.selHasMask = false; S.selMode = 'new';
+  S.selHasMask = false;
   freeSelCanvases();
   selUi();
   draw();
@@ -272,7 +272,9 @@ export function cancelOpenPath() {
 }
 
 export function setSelMode(m) {
-  S.selMode = m; selUi(); draw();
+  S.selMode = m;
+  try { localStorage.setItem('pdf-sel-mode', m); } catch {}
+  selUi(); draw();
 }
 
 export function commitSelPath() {
@@ -314,7 +316,7 @@ export function commitSelPath() {
   }
   S.selPts = []; S.selUndo = []; S.selHover = null; S.selClosingTap = false;
   rebuildSelOverlay();
-  if (!S.selHasMask) { S.selMode = 'new'; say('Sélection vide.'); }
+  if (!S.selHasMask) say('Sélection vide.');
   selUi(); draw();
   return true;
 }
