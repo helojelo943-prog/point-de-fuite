@@ -722,6 +722,7 @@ export function applyTr() {
   S.tx.clearRect(0, 0, S.W, S.H);
   S.tx.drawImage(t.base, 0, 0);
   S.tx.save();
+  S.tx.imageSmoothingEnabled = false; // plus proche voisin : aucun pixel intermédiaire créé
   S.tx.translate(t.cx, t.cy);
   S.tx.scale(t.fx * t.s, t.s);
   S.tx.drawImage(t.cut, -t.hw, -t.hh);
