@@ -171,21 +171,27 @@ function paintHatch() {
   fxc.setTransform(1, 0, 0, 1, 0, 0);
   fxc.globalCompositeOperation = 'source-over';
   fxc.clearRect(0, 0, fx.width, fx.height);
-  // La toile sert seulement de découpe ; les barres sont peintes en repère écran (orientation fixe).
+  // La toile sert seulement de découpe ; les barres sont peintes par-dessus.
   fxc.save();
   fxc.setTransform(rc, rs, -rs, rc, camX(d), camY(d));
   fxc.beginPath();
   fxc.rect(0, 0, S.W, S.H);
   fxc.clip();
   const off = (performance.now() * 0.005 * d) % n;
-  // Droites tracées une à une en pixels écran : aucun motif, donc aucune influence de la caméra.
-  fxc.setTransform(1, 0, 0, 1, 0, 0);
+  // Barres liées à la toile (elles suivent rotation et déplacement), mais sans le zoom :
+  // épaisseur et espacement restent constants à l'écran.
+  const c = Math.cos(S.cam.r), si = Math.sin(S.cam.r);
+  const dx = fx.width / 2 - camX(d), dy = fx.height / 2 - camY(d);
+  const cx = c * dx + si * dy, cy = c * dy - si * dx;
+  const R = Math.hypot(fx.width, fx.height) / 2 + n;
+  const base = off - cy - R;
+  fxc.setTransform(c, si, -si, c, camX(d), camY(d));
   fxc.lineWidth = n * 0.2;
   fxc.strokeStyle = 'rgba(105,112,125,.22)';
   fxc.beginPath();
-  for (let x = off - fx.height - n; x < fx.width + n; x += n) {
-    fxc.moveTo(x, fx.height);
-    fxc.lineTo(x + fx.height, 0);
+  for (let x = base + Math.floor((cx - 3 * R - base) / n) * n; x < cx + R; x += n) {
+    fxc.moveTo(x, cy + R);
+    fxc.lineTo(x + 2 * R, cy - R);
   }
   fxc.stroke();
   fxc.restore();
