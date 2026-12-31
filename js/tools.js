@@ -110,7 +110,7 @@ export function projectStroke(p) {
   return { x: s.x + ux * t, y: s.y + uy * t, pr: p.pr, tilt: p.tilt };
 }
 
-/* ---------- liquify (pousser) ---------- */
+/* ---------- liquify (déformation) ---------- */
 function liqStart(p) {
   const tgt = getEditTarget();
   if (!tgt) return;
@@ -118,11 +118,19 @@ function liqStart(p) {
   const c = tgt.c.getContext('2d'), before = c.getImageData(0, 0, S.W, S.H), img = c.getImageData(0, 0, S.W, S.H);
   S.liq = {
     tgt, c, before, img,
+    mode: S.toolOpts.liquify.mode || 'push',
     src: new Uint32Array(before.data.buffer), dst: new Uint32Array(img.data.buffer),
     ox: new Float32Array(S.W * S.H), oy: new Float32Array(S.W * S.H),
     sel: hasSel() ? S.smx.getImageData(0, 0, S.W, S.H).data : null,
     last: p, box: EMPTY_RECT()
   };
+  if (S.liq.mode !== 'push') {
+    const b = S.brush.liquify, r = Math.max(2, b.size / 2);
+    liqDab(S.liq, p.x, p.y, 0, 0, r, b.op / 100);
+    const [x0, y0, x1, y1] = S.liq.box;
+    if (x1 > x0) c.putImageData(img, 0, 0, x0, y0, x1 - x0, y1 - y0);
+    draw();
+  }
 }
 
 function liqSample(f, x, y) {
@@ -139,11 +147,24 @@ function liqDab(q, cx, cy, dx, dy, r, force) {
   const w = x1 - x0, h = y1 - y0;
   if (w <= 0 || h <= 0) return;
   const nx = new Float32Array(w * h), ny = new Float32Array(w * h);
+  const mode = q.mode || 'push', r2 = r * r;
   for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
     const k = y * S.W + x, j = (y - y0) * w + x - x0;
-    const t = 1 - ((x - cx) ** 2 + (y - cy) ** 2) / (r * r);
+    const rx = x - cx, ry = y - cy;
+    const t = 1 - (rx * rx + ry * ry) / r2;
     if (t <= 0 || (q.sel && !q.sel[k * 4 + 3])) { nx[j] = q.ox[k]; ny[j] = q.oy[k]; continue; }
-    const g = t * t * force, ux = dx * g, uy = dy * g;
+    const g = t * t * force;
+    if (mode === 'reconstruct') {
+      const m = Math.max(0, 1 - g);
+      nx[j] = q.ox[k] * m; ny[j] = q.oy[k] * m;
+      continue;
+    }
+    let ux = 0, uy = 0;
+    if (mode === 'push') { ux = dx * g; uy = dy * g; }
+    else if (mode === 'twirlCW') { const a = g * 0.28; ux = -ry * a; uy = rx * a; }
+    else if (mode === 'twirlCCW') { const a = g * 0.28; ux = ry * a; uy = -rx * a; }
+    else if (mode === 'pinch') { const a = g * 0.22; ux = -rx * a; uy = -ry * a; }
+    else if (mode === 'expand') { const a = g * 0.22; ux = rx * a; uy = ry * a; }
     nx[j] = liqSample(q.ox, x - ux, y - uy) - ux;
     ny[j] = liqSample(q.oy, x - ux, y - uy) - uy;
   }
@@ -158,9 +179,14 @@ function liqDab(q, cx, cy, dx, dy, r, force) {
 
 function liqMove(p) {
   const q = S.liq, b = S.brush.liquify, r = Math.max(2, b.size / 2);
-  const dx = p.x - q.last.x, dy = p.y - q.last.y, n = Math.ceil(Math.hypot(dx, dy) / (r / 4));
-  if (!n) return;
-  for (let i = 1; i <= n; i++) liqDab(q, q.last.x + dx * i / n, q.last.y + dy * i / n, dx / n, dy / n, r, b.op / 100);
+  const dx = p.x - q.last.x, dy = p.y - q.last.y;
+  const n = Math.ceil(Math.hypot(dx, dy) / (r / 4));
+  if (!n) {
+    if (q.mode !== 'push') liqDab(q, p.x, p.y, 0, 0, r, b.op / 100);
+    else return;
+  } else {
+    for (let i = 1; i <= n; i++) liqDab(q, q.last.x + dx * i / n, q.last.y + dy * i / n, dx / n, dy / n, r, b.op / 100);
+  }
   q.last = p;
   const [x0, y0, x1, y1] = q.box;
   if (x1 > x0) q.c.putImageData(q.img, 0, 0, x0, y0, x1 - x0, y1 - y0);
@@ -705,6 +731,30 @@ export function renderToolProps() {
   box.hidden = false; box.replaceChildren();
   const isFill = S.toolPropsFor === 'fill';
   const o = S.toolOpts[S.toolPropsFor];
+  if (S.toolPropsFor === 'liquify') {
+    const modes = [
+      ['push', 'Pousser'],
+      ['twirlCW', 'Tourbillon +'],
+      ['twirlCCW', 'Tourbillon −'],
+      ['pinch', 'Pincer'],
+      ['expand', 'Gonfler'],
+      ['reconstruct', 'Reconstruire']
+    ];
+    const list = el('div', { className: 'tp-row' });
+    modes.forEach(([id, label]) => {
+      list.append(el('button', {
+        className: 'tp-toggle' + (o.mode === id ? ' on' : ''),
+        textContent: label,
+        onclick: () => { o.mode = id; saveToolOpts(); renderToolProps(); }
+      }));
+    });
+    box.append(
+      el('div', { className: 'tp-head' }, el('span', { textContent: 'Liquify' }), ib('x', 'Fermer', false, closeToolProps)),
+      el('div', { className: 'tp-lbl', textContent: 'Mode' }),
+      list
+    );
+    return;
+  }
   if (S.toolPropsFor === 'encre') {
     const row = (label, key, max) => {
       const val = el('span', { textContent: o[key] + '%' });

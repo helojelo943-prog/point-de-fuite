@@ -402,7 +402,7 @@ function finalizeOpenSelOnToolSwitch(){
 function setTool(t){
   if(S.curves||S.cur||S.liq)return;
   lastTap=null;
-  if(t===S.tool&&(t==='fill'||t==='pick'||t==='encre')){
+  if(t===S.tool&&(t==='fill'||t==='pick'||t==='encre'||t==='liquify')){
     if(S.toolPropsFor===t)closeToolProps();else openToolProps(t);
     return;
   }
