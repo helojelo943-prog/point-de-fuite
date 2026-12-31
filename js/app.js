@@ -151,7 +151,7 @@ function resetPointers(){
   stopCamAnim();
   cancelLongPress();
   if(S.pickState)endPick(true);
-  if(S.cur)endStroke(true);
+  if(S.cur||S.liq)endStroke(true);
   touches.clear();gest=null;nav0=null;scrub=null;lastTap=null;
   penId=null;panPen=null;S.tdrag=null;S.drag=null;S.pending=null;S.fillPending=null;S.selClosingTap=false;
 }
@@ -175,7 +175,7 @@ view.addEventListener('pointerdown',e=>{
           S.lpTimer=0;
           if(gest&&!gest.wasMulti&&!gest.cancelled&&touches.size===1&&S.lpStart){
             gest.cancelled=true;
-            if(S.cur){endStroke(true);penId=null}
+            if(S.cur||S.liq){endStroke(true);penId=null}
             S.fillPending=null;S.drag=S.pending=S.tdrag=null;
             beginPick(S.lpId,S.lpStart.sx,S.lpStart.sy,true);
           }
@@ -306,7 +306,7 @@ view.addEventListener('pointermove',e=>{
   else if(S.tool==='sel')selMove(pt(e));
   else if(S.drag){const p=pt(e);S.drag.l[S.drag.i]={x:p.x,y:p.y}}
   else if(panPen){const q=pos(e);S.cam.x+=q.sx-panPen.sx;S.cam.y+=q.sy-panPen.sy;panPen=q}
-  else if(S.cur){evs.forEach(x=>moveStroke(pt(x)));flushStroke()}
+  else if(S.cur||S.liq){evs.forEach(x=>moveStroke(pt(x)));if(S.cur)flushStroke()}
   draw();
 });
 function up(e){
@@ -400,7 +400,7 @@ function finalizeOpenSelOnToolSwitch(){
   else if(S.selPts.length>0)cancelOpenPath();
 }
 function setTool(t){
-  if(S.curves||S.cur)return;
+  if(S.curves||S.cur||S.liq)return;
   lastTap=null;
   if(t===S.tool&&(t==='fill'||t==='pick'||t==='encre')){
     if(S.toolPropsFor===t)closeToolProps();else openToolProps(t);

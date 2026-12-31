@@ -42,6 +42,7 @@ export const ICONS = {
   selSub: 'M3.5 9.5h11v11h-11zM14.5 6h6',
   selInt: 'M4 4h11v11H4zM9 9h11v11H9zM9 12l3-3M9 15l6-6M12 15l3-3',
   invert: 'M12 3a9 9 0 100 18 9 9 0 000-18zM12 3v18M12 7h7M12 11h8.8M12 15h8M12 19h5',
+  liquify: 'M3 8c3-5 6 5 9 0s6-5 9 0M3 16c3-5 6 5 9 0s6-5 9 0',
   move: 'M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3',
   nodes: 'M5 19L19 5M3 19a2 2 0 104 0 2 2 0 10-4 0M17 5a2 2 0 104 0 2 2 0 10-4 0',
   curves: 'M4 4v16h16M5 18c8 0 4-12 14-12',
@@ -136,7 +137,8 @@ export const S = {
     encre: { size: 8, op: 100 },
     fin: { size: 4, op: 100 },
     gras: { size: 28, op: 80 },
-    gomme: { size: 40, op: 100 }
+    gomme: { size: 40, op: 100 },
+    liquify: { size: 80, op: 60 }
   },
   toolOpts: {
     fill: { src: 'all', tol: 24, op: 100, grow: 3 },

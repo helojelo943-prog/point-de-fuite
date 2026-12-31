@@ -152,7 +152,7 @@ export function renderNodeList(dst, parentId, isExport, depth = 0) {
       let src = isExport ? n.c : getLayerSourceCanvas(n, i);
       const mC = isExport ? (n.mask && n.mask.vis ? n.mask.c : null) : getLayerMaskCanvas(n, i);
       // Pendant une transformation ou des courbes, le calque actif reste en gris (aperçu fluide).
-      const toned = n.tone?.on && !S.noTone && !(!isExport && i === S.active && (S.curves || S.tr));
+      const toned = n.tone?.on && !S.noTone && !(!isExport && i === S.active && (S.curves || S.tr || S.liq));
       if (toned) {
         src = toneCanvas(n, src, mC, !isExport && i === S.active ? S.cur : null);
       } else if (mC) src = applyMaskToCanvas(src, mC);
@@ -325,7 +325,7 @@ function composed() {
   if (!comp) { comp = document.createElement('canvas'); cx = comp.getContext('2d'); }
   if (comp.width !== S.W || comp.height !== S.H) { comp.width = S.W; comp.height = S.H; compKey = ''; }
   const cur = S.cur;
-  if (cur || S.curves || S.tr) {
+  if (cur || S.curves || S.tr || S.liq) {
     if (!cur) compose(null);
     else if (!cur.composed) { compose(null); cur.composed = true; cur.compRect = null; }
     else if (cur.compRect) { compose(cur.compRect); cur.compRect = null; }

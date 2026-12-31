@@ -110,7 +110,84 @@ export function projectStroke(p) {
   return { x: s.x + ux * t, y: s.y + uy * t, pr: p.pr, tilt: p.tilt };
 }
 
+/* ---------- liquify (pousser) ---------- */
+function liqStart(p) {
+  const tgt = getEditTarget();
+  if (!tgt) return;
+  if (!tgt.isMask && tgt.l.lockA) { say('Alpha verrouillé : déverrouille le calque pour déformer.'); return; }
+  const c = tgt.c.getContext('2d'), before = c.getImageData(0, 0, S.W, S.H), img = c.getImageData(0, 0, S.W, S.H);
+  S.liq = {
+    tgt, c, before, img,
+    src: new Uint32Array(before.data.buffer), dst: new Uint32Array(img.data.buffer),
+    ox: new Float32Array(S.W * S.H), oy: new Float32Array(S.W * S.H),
+    sel: hasSel() ? S.smx.getImageData(0, 0, S.W, S.H).data : null,
+    last: p, box: EMPTY_RECT()
+  };
+}
+
+function liqSample(f, x, y) {
+  x = clamp(x, 0, S.W - 1); y = clamp(y, 0, S.H - 1);
+  const xa = x | 0, ya = y | 0, xb = Math.min(xa + 1, S.W - 1), yb = Math.min(ya + 1, S.H - 1), tx = x - xa, ty = y - ya;
+  const a = f[ya * S.W + xa] * (1 - tx) + f[ya * S.W + xb] * tx;
+  const b = f[yb * S.W + xa] * (1 - tx) + f[yb * S.W + xb] * tx;
+  return a * (1 - ty) + b * ty;
+}
+
+function liqDab(q, cx, cy, dx, dy, r, force) {
+  const x0 = Math.max(0, Math.floor(cx - r)), y0 = Math.max(0, Math.floor(cy - r));
+  const x1 = Math.min(S.W, Math.ceil(cx + r)), y1 = Math.min(S.H, Math.ceil(cy + r));
+  const w = x1 - x0, h = y1 - y0;
+  if (w <= 0 || h <= 0) return;
+  const nx = new Float32Array(w * h), ny = new Float32Array(w * h);
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+    const k = y * S.W + x, j = (y - y0) * w + x - x0;
+    const t = 1 - ((x - cx) ** 2 + (y - cy) ** 2) / (r * r);
+    if (t <= 0 || (q.sel && !q.sel[k * 4 + 3])) { nx[j] = q.ox[k]; ny[j] = q.oy[k]; continue; }
+    const g = t * t * force, ux = dx * g, uy = dy * g;
+    nx[j] = liqSample(q.ox, x - ux, y - uy) - ux;
+    ny[j] = liqSample(q.oy, x - ux, y - uy) - uy;
+  }
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+    const k = y * S.W + x, j = (y - y0) * w + x - x0;
+    q.ox[k] = nx[j]; q.oy[k] = ny[j];
+    // plus proche voisin : aucun pixel intermédiaire créé
+    q.dst[k] = q.src[clamp(Math.round(y + ny[j]), 0, S.H - 1) * S.W + clamp(Math.round(x + nx[j]), 0, S.W - 1)];
+  }
+  q.box = [Math.min(q.box[0], x0), Math.min(q.box[1], y0), Math.max(q.box[2], x1), Math.max(q.box[3], y1)];
+}
+
+function liqMove(p) {
+  const q = S.liq, b = S.brush.liquify, r = Math.max(2, b.size / 2);
+  const dx = p.x - q.last.x, dy = p.y - q.last.y, n = Math.ceil(Math.hypot(dx, dy) / (r / 4));
+  if (!n) return;
+  for (let i = 1; i <= n; i++) liqDab(q, q.last.x + dx * i / n, q.last.y + dy * i / n, dx / n, dy / n, r, b.op / 100);
+  q.last = p;
+  const [x0, y0, x1, y1] = q.box;
+  if (x1 > x0) q.c.putImageData(q.img, 0, 0, x0, y0, x1 - x0, y1 - y0);
+  draw();
+}
+
+function liqEnd(cancel) {
+  const q = S.liq; S.liq = null;
+  const [x0, y0, x1, y1] = q.box;
+  if (x1 > x0) {
+    if (cancel) q.c.putImageData(q.before, 0, 0);
+    else {
+      const w = x1 - x0, h = y1 - y0, before = new ImageData(w, h);
+      for (let y = 0; y < h; y++) {
+        const a = ((y0 + y) * S.W + x0) * 4;
+        before.data.set(q.before.data.subarray(a, a + w * 4), y * w * 4);
+      }
+      pushPixelRect(q.tgt.l, q.tgt.c, x0, y0, before, q.c.getImageData(x0, y0, w, h));
+      S.cb.dirty();
+      if (!$('side').hidden) S.cb.ui();
+    }
+  }
+  draw();
+}
+
 export function startStroke(p) {
+  if (S.tool === 'liquify') { liqStart(p); return; }
   const tgt = getEditTarget();
   if (!tgt) return;
   const h = $('color').value, rgb = hexToRgb(h), isErase = S.tool === 'gomme';
@@ -137,6 +214,7 @@ export function startStroke(p) {
 }
 
 export function moveStroke(p) {
+  if (S.liq) { liqMove(p); return; }
   const cur = S.cur;
   if (cur.stab) {
     cur.raw = p;
@@ -168,6 +246,7 @@ export function moveStroke(p) {
 }
 
 export function endStroke(cancel) {
+  if (S.liq) { liqEnd(cancel); return; }
   const cur = S.cur;
   if (!cur) return;
   // Stabilisation : le trait rattrape la position réelle du stylet au lever.
