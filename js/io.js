@@ -1,4 +1,4 @@
-import { $, S, clamp, layer, mk, normalizeMaskCanvas, say, setSize } from './state.js';
+import { $, S, clamp, defaultGuides, layer, mk, normalizeMaskCanvas, say, setSize } from './state.js';
 import { closeCurves, closeTransform } from './tools.js';
 import { draw, fit, renderNodeList } from './render.js';
 import { drawGuides } from './perspective.js';
@@ -41,7 +41,7 @@ $('eOk').onclick=()=>{
   c.globalAlpha=1;if($('eGuide').checked)drawGuides(c,Math.min(1,1200/Math.max(S.W,S.H)),true);
   out.toBlob(b=>save('dessin.png',b),'image/png');
 };
-const project_=(enc=c=>c.toDataURL())=>({v:2,W: S.W,H: S.H,active: S.active,editMask: S.editMask,layerSeq: S.layerSeq,vps: S.vps,nextId: S.nextId,showGuides: S.showGuides,brush: S.brush,layers:S.layers.map(l=>({id:l.id,type:l.type||'layer',parentId:l.parentId??null,name:l.name,op:l.op,vis:l.vis,collapsed:!!l.collapsed,color:l.color||null,tone:l.tone||null,lockA:!!l.lockA,png:l.type==='group'?null:enc(l.c,l),mask:l.mask?{vis:l.mask.vis,png:enc(l.mask.c,l)}:null}))});
+const project_=(enc=c=>c.toDataURL())=>({v:2,W: S.W,H: S.H,active: S.active,editMask: S.editMask,layerSeq: S.layerSeq,vps: S.vps,nextId: S.nextId,showGuides: S.showGuides,guides: { thirds: { ...S.guides.thirds } },brush: S.brush,layers:S.layers.map(l=>({id:l.id,type:l.type||'layer',parentId:l.parentId??null,name:l.name,op:l.op,vis:l.vis,collapsed:!!l.collapsed,color:l.color||null,tone:l.tone||null,lockA:!!l.lockA,png:l.type==='group'?null:enc(l.c,l),mask:l.mask?{vis:l.mask.vis,png:enc(l.mask.c,l)}:null}))});
 async function load(p){
   if(!(p&&(p.v===1||p.v===2)&&ok(p.W,p.H)&&p.layers?.length))throw new Error('format');
   // PNG en texte (fichiers projet) ou en Blob (sauvegarde automatique).
@@ -58,7 +58,7 @@ async function load(p){
     return n;
   });
   S.layerSeq=maxSeq;
-  S.active=clamp(p.active|0,0,S.layers.length-1);S.editMask=!!(p.editMask&&S.layers[S.active]?.mask);S.vps=p.vps||[];S.nextId=p.nextId||1;S.showGuides=p.showGuides!==false;Object.assign(S.brush,p.brush);
+  S.active=clamp(p.active|0,0,S.layers.length-1);S.editMask=!!(p.editMask&&S.layers[S.active]?.mask);S.vps=p.vps||[];S.nextId=p.nextId||1;S.showGuides=p.showGuides!==false;const gd=defaultGuides();if(p.guides?.thirds){const gt=p.guides.thirds;gd.thirds.vis=!!gt.vis;if(typeof gt.color==='string'&&/^#[0-9a-fA-F]{6}$/.test(gt.color))gd.thirds.color=gt.color;if(Number.isFinite(+gt.op))gd.thirds.op=clamp(+gt.op,0.05,1)}S.guides=gd;Object.assign(S.brush,p.brush);
   S.undo=[];S.redo=[];S.adding=S.pending=S.forced=null;syncGuidesBtn();fit();ui();
 }
 $('bSave').onclick=()=>(closeTransform(true),save('projet-perspective.json',JSON.stringify(project_())));

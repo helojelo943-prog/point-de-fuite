@@ -1,6 +1,6 @@
 import { pushState, stepHistory } from './history.js';
 import { applyTr, beginPick, cancelLongPress, cancelOpenPath, clearSel, closeCurves, closeToolProps, closeTransform, commitSelPath, endPick, endStroke, eraseSel, fillSel, floodFillAt, flushStroke, invertSel, moveStroke, openCurves, openToolProps, openTransform, renderCurvesNow, scrubErase, selDown, selMove, selUi, selUndoPoint, selUp, setCurveMode, setSelMode, startStroke, trDown, trMove, updatePick } from './tools.js';
-import { $, S, clamp, ensureLiveMask, icon, layer, say, screenToDoc, setSize, snapshotState, view } from './state.js';
+import { $, S, clamp, defaultGuides, ensureLiveMask, icon, layer, say, screenToDoc, setSize, snapshotState, view } from './state.js';
 import { animateCam, compositeMaskedStroke, draw, fit, hasSel, maskStrokeApply, renderNodeList, resetRot, sizeRing, stopCamAnim, updateRotBtn } from './render.js';
 import { finishLine } from './perspective.js';
 import { panel, ui } from './ui-layers.js';
@@ -19,7 +19,7 @@ function syncGuidesBtn(){
 }
 function newDoc(w,h){
   setSize(w,h);S.layers=[layer('Croquis'),layer('Encrage')];S.active=0;S.editMask=false;S.multiSel.clear();S.openOpId=null;S.justMovedId=null;S.vps=[];S.undo=[];S.redo=[];
-  S.showGuides=true;syncGuidesBtn();fit();ui();dirty();
+  S.showGuides=true;S.guides=defaultGuides();syncGuidesBtn();fit();ui();dirty();
 }
 function ensurePickCanvas(){
   if(!S.pickCanvas){S.pickCanvas=document.createElement('canvas');S.pickCtx=S.pickCanvas.getContext('2d',{willReadFrequently:true})}

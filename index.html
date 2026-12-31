@@ -19,7 +19,7 @@
   <button id="bGuides" class="on" data-i="eye" aria-label="Masquer tous les guides"></button>
   <button id="bFit" data-i="fit" aria-label="Recadrer"></button>
   <button id="bFs" data-i="fs" aria-label="Plein écran"></button>
-  <button id="bPersp" data-i="vp" aria-label="Points de fuite"></button>
+  <button id="bPersp" data-i="vp" aria-label="Guides et points de fuite" title="Guides et points de fuite"></button>
   <button id="bLayers" data-i="layers" aria-label="Calques"></button>
 </div>
 <button id="fsExit" class="float" data-i="fsExit" aria-label="Quitter le plein écran" hidden></button>
@@ -56,6 +56,7 @@
 <div id="layers"></div>
 </div>
 <div id="pV">
+<div id="guides"></div>
 <div class="row"><button id="vAdd" data-i="plus" style="width:100%">Point de fuite</button></div>
 <div id="vps"></div>
 </div>
@@ -97,7 +98,7 @@
 <b>Exporter en PNG</b>
 <label><input id="eBg" type="checkbox" checked> Fond blanc</label>
 <label><input id="eDraw" type="checkbox" checked> Dessin</label>
-<label><input id="eGuide" type="checkbox"> Guides de perspective</label>
+<label><input id="eGuide" type="checkbox"> Guides (perspective, règle des tiers)</label>
 <div class="row"><button id="eOk" class="on">Exporter</button><button id="eNo">Fermer</button></div>
 <img id="eImg" alt="Image exportée" hidden><small id="eHint" hidden>Appui long sur l'image pour l'enregistrer.</small>
 </div></div>

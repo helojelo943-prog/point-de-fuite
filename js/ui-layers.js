@@ -313,6 +313,32 @@ function ui(){
   }
   const L=$('layers');L.replaceChildren();
   if(!$('side').hidden&&!$('pL').hidden)buildLayerRows(L,null,0);
+  const G=$('guides');G.replaceChildren();
+  const tg=S.guides.thirds;
+  G.append(el('div',{className:'item'+(tg.vis?' on':'')},
+    el('div',{className:'row'},
+      el('button',{
+        className:'guide-btn'+(tg.vis?' on':''),
+        ariaLabel:'Règle des tiers',
+        onclick:()=>{
+          tg.vis=!tg.vis;
+          if(tg.vis&&!S.showGuides){S.showGuides=true;syncGuidesBtn();say('Guides affichés')}
+          ui();dirty();
+        }
+      },icon('thirds'),el('span',{textContent:'Règle des tiers'})),
+      ...(tg.vis?[el('input',{
+        type:'color',value:tg.color,ariaLabel:'Couleur de la règle des tiers',
+        oninput:e=>{tg.color=e.target.value;draw();dirty()}
+      })]:[])
+    ),
+    ...(tg.vis?[el('div',{className:'row'},
+      icon('eye'),
+      el('input',{
+        type:'range',min:5,max:100,value:Math.round(tg.op*100),ariaLabel:'Opacité de la règle des tiers',
+        oninput:e=>{tg.op=+e.target.value/100;draw();dirty()}
+      })
+    )]:[])
+  ));
   const V=$('vps');V.replaceChildren();
   S.vps.forEach((v,i)=>{
     const tog=(n,label,on,fn)=>ib(n,label,on,()=>{fn();ui();dirty()});

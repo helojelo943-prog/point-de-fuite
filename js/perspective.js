@@ -89,6 +89,20 @@ export function drawGuides(c, scale, force) {
       seg(c, { x: m.x - ux * diag * 4, y: m.y - uy * diag * 4 }, { x: m.x + ux * diag * 4, y: m.y + uy * diag * 4 });
     }
   }
+  const g = S.guides?.thirds;
+  if (g && g.vis) {
+    c.strokeStyle = g.color;
+    c.globalAlpha = g.op;
+    c.lineWidth = 1.2 / scale;
+    const x1 = S.W / 3, x2 = (S.W * 2) / 3;
+    const y1 = S.H / 3, y2 = (S.H * 2) / 3;
+    c.beginPath();
+    c.moveTo(x1, 0); c.lineTo(x1, S.H);
+    c.moveTo(x2, 0); c.lineTo(x2, S.H);
+    c.moveTo(0, y1); c.lineTo(S.W, y1);
+    c.moveTo(0, y2); c.lineTo(S.W, y2);
+    c.stroke();
+  }
   c.restore();
   c.globalAlpha = 1;
 }
