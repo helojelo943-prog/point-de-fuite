@@ -3,12 +3,24 @@
 import { S, snapshotState, restoreState } from './state.js';
 import { toneDirty } from './tone.js';
 
-const MAX_UNDO = 30;
+const MAX_UNDO_BYTES = 200 * 1024 * 1024;
+const MIN_UNDO = 5;
+const MAX_UNDO = 200;
+
+function entryBytes(e) {
+  const b = e.before?.data?.byteLength || 0;
+  const a = e.after?.data?.byteLength || 0;
+  return b + a || 2048;
+}
 
 export function pushEntry(e) {
   S.undo.push(e);
-  if (S.undo.length > MAX_UNDO) S.undo.shift();
   S.redo = [];
+  let bytes = 0;
+  for (let i = S.undo.length - 1; i >= 0; i--) bytes += entryBytes(S.undo[i]);
+  while (S.undo.length > MAX_UNDO || (S.undo.length > MIN_UNDO && bytes > MAX_UNDO_BYTES)) {
+    bytes -= entryBytes(S.undo.shift());
+  }
   S.rev++;
 }
 

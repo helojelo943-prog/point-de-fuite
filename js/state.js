@@ -498,6 +498,7 @@ export function setSize(w, h) {
   S.tx = S.tmp.getContext('2d');
   S.sdata = S.sx.createImageData(S.W, S.H);
   S.amask = S.sdata.data;
+  freeTempCanvases();
   S.cb.clearSel();
 }
 
@@ -546,4 +547,14 @@ export function ensureLiveMask() {
 export function ensureLayerWork() {
   if (!S.layerWorkCanvas) { S.layerWorkCanvas = mk(); S.layerWorkCtx = S.layerWorkCanvas.getContext('2d'); }
   if (S.layerWorkCanvas.width !== S.W || S.layerWorkCanvas.height !== S.H) { S.layerWorkCanvas.width = S.W; S.layerWorkCanvas.height = S.H; }
+}
+
+export function freeTempCanvases() {
+  if (S.pickCanvas) { S.pickCanvas.width = S.pickCanvas.height = 0; }
+  if (S.liveMaskCanvas) { S.liveMaskCanvas.width = S.liveMaskCanvas.height = 0; }
+  if (S.layerWorkCanvas) { S.layerWorkCanvas.width = S.layerWorkCanvas.height = 0; }
+  for (const entry of S.grpPool) {
+    if (entry && entry.c) entry.c.width = entry.c.height = 0;
+  }
+  S.grpPool = [];
 }

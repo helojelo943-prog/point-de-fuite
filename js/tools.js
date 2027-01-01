@@ -690,6 +690,7 @@ export function floodFillAt(p) {
     const o = ((by0 + y) * W + bx0) * 4;
     after.data.set(d.subarray(o, o + bw * 4), y * bw * 4);
   }
+  if (S.pickCanvas) S.pickCanvas.width = S.pickCanvas.height = 0;
   pushPixelRect(tgt.l, tgt.c, bx0, by0, before, after);
   S.cb.dirty(); if (!$('side').hidden) S.cb.ui();
   draw();
@@ -736,6 +737,7 @@ export function updatePick(sx0, sy0) {
 export function endPick(cancel) {
   if (!S.pickState) return;
   const p = S.pickState; S.pickState = null; hideLoupe();
+  if (S.pickCanvas) S.pickCanvas.width = S.pickCanvas.height = 0;
   if (!cancel && p.last && !p.last.empty && p.last.hex) {
     $('color').value = p.last.hex;
     say('Couleur : ' + p.last.hex.toUpperCase());

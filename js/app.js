@@ -1,6 +1,6 @@
 import { pushState, stepHistory } from './history.js';
 import { applyTr, beginPick, cancelLongPress, cancelOpenPath, clearSel, closeCurves, closeToolProps, closeTransform, commitSelPath, endPick, endStroke, eraseSel, fillSel, floodFillAt, flushStroke, invertSel, moveStroke, openCurves, openToolProps, openTransform, renderCurvesNow, scrubErase, selDown, selMove, selUi, selUndoPoint, selUp, setCurveMode, setSelMode, startStroke, trDown, trMove, updatePick } from './tools.js';
-import { $, S, clamp, defaultGuides, ensureLiveMask, icon, layer, say, screenToDoc, setSize, snapshotState, view } from './state.js';
+import { $, S, clamp, defaultGuides, ensureLiveMask, freeTempCanvases, icon, layer, say, screenToDoc, setSize, snapshotState, view } from './state.js';
 import { animateCam, compositeMaskedStroke, draw, fit, hasSel, maskStrokeApply, renderNodeList, resetRot, sizeRing, stopCamAnim, updateRotBtn } from './render.js';
 import { finishLine } from './perspective.js';
 import { panel, ui } from './ui-layers.js';
@@ -480,7 +480,7 @@ $('cAlpha').onclick=()=>setCurveMode('a');
 $('cReset').onclick=()=>setCurveMode(S.curves.mode);
 let cdrag=null,tap={t:0};
 const cpt=e=>{const r=cv.getBoundingClientRect();return[clamp((e.clientX-r.left)/r.width*255,0,255),clamp(255-(e.clientY-r.top)/r.height*255,0,255)]};
-document.addEventListener('visibilitychange',()=>{if(document.hidden){resetPointers();if(!S.cur&&!S.curves)autosave()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){resetPointers();if(!S.cur&&!S.curves){freeTempCanvases();autosave()}}});
 (async()=>{
   newDoc(2560,1440);clearTimeout(at);
   try{

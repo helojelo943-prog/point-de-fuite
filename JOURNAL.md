@@ -9,7 +9,7 @@ Règles : une étape = un commit = un push, CACHE incrémenté dans sw.js, puis 
 - [x] 2. Préréglages de dimensions à la création d un nouveau fichier (cache pdf-v25).
 - [x] 3. Variante de gomme : la pression règle uniquement la taille (opacité fixe). Garder la gomme actuelle (cache pdf-v26).
 - [r] 4. Option d anticrénelage pour les pinceaux et la gomme (existe déjà pour Encre seulement) (cache pdf-v28).
-- [ ] 5. Historique plafonné en mémoire (environ 200 Mo, au moins quelques retours gardés) au lieu de 30 entrées fixes. js/history.js. Libérer aussi les canvas temporaires.
+- [r] 5. Historique plafonné en mémoire (environ 200 Mo, au moins quelques retours gardés) au lieu de 30 entrées fixes. js/history.js. Libérer aussi les canvas temporaires (cache pdf-v29).
 - [ ] 6. Outil Ligne (droite), compatible avec l aimantation aux points de fuite.
 - [ ] 7. Onglet Paramètres, puis ligne par maintien façon Procreate (tracer, maintenir le stylet immobile, le trait devient droit), désactivable dans cet onglet.
 - [ ] 8. Transformation : la rotation manque, notamment sur une sélection. Ajouter une poignée de rotation, au plus proche voisin, avec undo correct.
@@ -17,6 +17,11 @@ Règles : une étape = un commit = un push, CACHE incrémenté dans sw.js, puis 
 
 Pas de passage à WebGL.
 
+
+## Étape 5 : Historique plafonné en mémoire et libération des canvas temporaires
+- Fait : remplacement du plafond fixe `MAX_UNDO = 30` dans `js/history.js` par un plafond mémoire `MAX_UNDO_BYTES = 200 Mo` avec `MIN_UNDO = 5` (au moins 5 retours gardés même sur très grande toile) et `MAX_UNDO = 200` (garde-fou pour les instantanés d'état). Ajout de `freeTempCanvases()` dans `js/state.js` pour libérer `pickCanvas`, `liveMaskCanvas`, `layerWorkCanvas` et `grpPool` (`width = height = 0`) lors d'un `setSize()` et du passage en arrière-plan (`visibilitychange` dans `js/app.js`). Libération de `pickCanvas` en fin de pipette (`endPick`) et de remplissage (`floodFillAt`) dans `js/tools.js`. Cache `pdf-v29`.
+- Fichiers : `js/history.js`, `js/state.js`, `js/tools.js`, `js/app.js`, `sw.js`, `JOURNAL.md`.
+- À tester sur iPad : enchaîner de nombreux traits / remplissages / transformations sur une grande toile et vérifier que l'undo/redo reste fluide sans crash Safari, que les 5 derniers retours sont toujours disponibles même après des opérations lourdes, que la pipette et le pot de peinture refonctionnent correctement après libération de `pickCanvas`, et que la reprise après mise en arrière-plan de la PWA est propre.
 
 ## Étape 4 : Anticrénelage pour les pinceaux et la gomme
 - Fait : généralisation de l'option `aa` (défaut `true`, persistée dans `localStorage` `pdf-tool-opts`) à `fin`, `gras` et `gomme` en plus d'`encre`. Dans `dab()` (`js/tools.js`), `hard = S.toolOpts[cur.t]?.aa === false` coupe strictement sur `dist > r` (`cv = 1`, rayon min `0.72 px`) y compris pour `gras` dont `soft(r)` est plus large. Boutons `fin` et `gras` passés en `has-props`, ouverture du panneau `#toolProps` au re-clic dans `js/app.js`, helper `aaBtn()` partagé entre `encre`, `fin`, `gras` et `gomme`. Cache `pdf-v28`.
