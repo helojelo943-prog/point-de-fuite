@@ -363,7 +363,7 @@ function up(e){
             else if(g.max===1&&!$('finger').checked&&!S.tr&&!S.adding&&!S.curves&&S.tool!=='persp'&&!(S.tool==='sel'&&S.selPts.length>0)){
               const q=pos(e),now=performance.now();
               if(lastTap&&now-lastTap.t<480&&Math.hypot(q.sx-lastTap.sx,q.sy-lastTap.sy)<90){
-                lastTap=null;const next=S.tool==='gomme'?S.lastPencil:'gomme';setTool(next);say(next==='gomme'?'Gomme':'Crayon');
+                lastTap=null;const next=S.tool==='gomme'?S.lastPencil:'gomme';setTool(next);say(next==='gomme'?(S.toolOpts.gomme.mode==='size'?'Gomme (taille)':'Gomme (opacité)'):'Crayon');
               }else lastTap={t:now,...q};
             }
           }
@@ -402,7 +402,7 @@ function finalizeOpenSelOnToolSwitch(){
 function setTool(t){
   if(S.curves||S.cur||S.liq)return;
   lastTap=null;
-  if(t===S.tool&&(t==='fill'||t==='pick'||t==='encre'||t==='liquify')){
+  if(t===S.tool&&(t==='fill'||t==='pick'||t==='encre'||t==='liquify'||t==='gomme')){
     if(S.toolPropsFor===t)closeToolProps();else openToolProps(t);
     return;
   }

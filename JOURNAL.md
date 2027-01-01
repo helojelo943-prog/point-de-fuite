@@ -7,7 +7,7 @@ Règles : une étape = un commit = un push, CACHE incrémenté dans sw.js, puis 
 - [x] 1. Renommer les calques (cache pdf-v24).
 - [ ] 1b. BUG : dupliquer un calque avec une sélection active duplique tout le calque. Attendu : le nouveau calque ne contient que la zone sélectionnée (sans sélection, comportement actuel). Commit à part.
 - [x] 2. Préréglages de dimensions à la création d un nouveau fichier (cache pdf-v25).
-- [ ] 3. Variante de gomme : la pression règle uniquement la taille (opacité fixe). Garder la gomme actuelle.
+- [x] 3. Variante de gomme : la pression règle uniquement la taille (opacité fixe). Garder la gomme actuelle (cache pdf-v26).
 - [ ] 4. Option d anticrénelage pour les pinceaux et la gomme (existe déjà pour Encre seulement).
 - [ ] 5. Historique plafonné en mémoire (environ 200 Mo, au moins quelques retours gardés) au lieu de 30 entrées fixes. js/history.js. Libérer aussi les canvas temporaires.
 - [ ] 6. Outil Ligne (droite), compatible avec l aimantation aux points de fuite.
@@ -17,6 +17,11 @@ Règles : une étape = un commit = un push, CACHE incrémenté dans sw.js, puis 
 
 Pas de passage à WebGL.
 
+
+## Étape 3 : Variante de gomme (pression sur la taille, opacité fixe)
+- Fait : panneau de réglages au re-clic sur l'outil Gomme (`has-props`, `#toolProps`), persistance dans `localStorage` (`pdf-tool-opts` -> `gomme: { mode: 'opacity' | 'size', min: 15 }`). Mode `Opacité` inchangé par défaut (taille fixe, opacité selon pression). Mode `Taille` : opacité strictement fixe selon le curseur latéral, taille modulée par la pression avec curseur `Taille minimale` (0–100 %, défaut 15 %) et espacement dynamique dans `paintTo` pour garder des traits continus même fins. Double-tap affiche le mode actif (`Gomme (opacité)` / `Gomme (taille)`). Cache `pdf-v26`.
+- Fichiers : `index.html`, `js/state.js`, `js/tools.js`, `js/app.js`, `sw.js`, `JOURNAL.md`.
+- À tester sur iPad : re-cliquer/re-taper sur Gomme pour ouvrir le panneau, basculer entre Opacité et Taille, vérifier que la pression change uniquement la taille en mode Taille (et qu'à opacité < 100 % la transparence reste uniforme sans accumulation dans un même trait), régler Taille minimale (0 % à 100 %), vérifier le double-tap rapide et la persistance après rechargement, ainsi que le fonctionnement sur un masque et avec une sélection.
 
 ## Étape 2 : Préréglages de dimensions
 - Fait : registre `PRESET_GROUPS` dans `js/io.js` (17 formats répartis en 3 groupes : Impression & Manga dont A5/A4/A3 200 DPI/B5/B4 200 & 300 DPI/US Comic, Écran & Vidéo dont FHD/QHD/4K/iPad, Web & Réseaux dont Carré/4:5/9:16/Webtoon ; A3 300 DPI omis car 17,4 Mpx > limite 16,7 Mpx). Correction du DPI figé sur les préréglages mm/cm (chaque préréglage physique impose son DPI), synchronisation automatique vers « Sur mesure » quand les champs changent, bouton Portrait/Paysage (⇄), formats personnalisés sauvegardés/supprimables dans `localStorage` (`pdf-presets`, sans `prompt()`), estimation mémoire par calque dans `#nInfo`, boutons Créer/Sauver désactivés si taille invalide, police 16px anti-zoom iOS. Cache `pdf-v25`.

@@ -28,7 +28,18 @@ const BRUSHES = {
   },
   fin: { press: soft13, radius: half, alpha: p => p, soft: soft1, grain: 0.45 },
   gras: { press: soft13, radius: (size, p, tilt) => size / 2 * (1 + tilt * 1.8), alpha: p => p, soft: r => Math.max(1, r * 0.6), grain: 0.85 },
-  gomme: { press: pr => clamp(pr / 0.65, 0, 1), radius: half, alpha: p => p, soft: soft1, grain: 0 }
+  gomme: {
+    press: pr => clamp(pr / 0.65, 0, 1),
+    radius: (size, press) => {
+      if (S.toolOpts.gomme.mode !== 'size') return size / 2;
+      const m = S.toolOpts.gomme.min / 100;
+      return size / 2 * (m + (1 - m) * press);
+    },
+    alpha: p => S.toolOpts.gomme.mode === 'size' ? 1 : p,
+    soft: soft1, grain: 0,
+    // En mode taille, l'espacement suit la largeur réelle pour garder un trait continu.
+    spacing: (r, size) => S.toolOpts.gomme.mode === 'size' ? Math.max(0.5, r * 0.16) : Math.max(0.5, size * 0.07)
+  }
 };
 
 export function dab(x, y, pr, tilt) {
@@ -75,9 +86,9 @@ export function paintTo(p) {
   if (!a) { dab(p.x, p.y, p.pr, p.tilt); cur.last = p; return; }
   const d = Math.hypot(p.x - a.x, p.y - a.y);
   const def = BRUSHES[cur.t], size = S.brush[cur.t].size;
-  // Encre : l'espacement suit la largeur réelle pour que les parties fines restent continues.
+  // Encre et gomme (mode taille) : l'espacement suit la largeur réelle pour éviter les pointillés.
   const sp = def.spacing
-    ? def.spacing(def.radius(size, def.press(Math.min(a.pr, p.pr)), p.tilt))
+    ? def.spacing(def.radius(size, def.press(Math.min(a.pr, p.pr)), p.tilt), size)
     : Math.max(0.5, size * 0.07);
   const n = Math.floor(d / sp);
   if (!n) return;
@@ -766,6 +777,33 @@ export function renderToolProps() {
       row('Taille minimale', 'min', 100),
       row('Stabilisation', 'stab', 100),
       el('button', { className: 'tp-toggle' + (o.aa ? ' on' : ''), textContent: o.aa ? 'Anticrénelage activé' : 'Anticrénelage désactivé', onclick: () => { o.aa = !o.aa; saveToolOpts(); renderToolProps(); } }));
+    return;
+  }
+  if (S.toolPropsFor === 'gomme') {
+    const setMode = mode => {
+      if (o.mode === mode) return;
+      o.mode = mode; saveToolOpts(); renderToolProps();
+      say(mode === 'size' ? 'Gomme : pression sur la taille (opacité fixe)' : 'Gomme : pression sur l’opacité');
+    };
+    const seg = el('div', { className: 'tp-seg' },
+      el('button', { className: o.mode === 'opacity' ? 'on' : '', textContent: 'Opacité', onclick: () => setMode('opacity') }),
+      el('button', { className: o.mode === 'size' ? 'on' : '', textContent: 'Taille', onclick: () => setMode('size') })
+    );
+    box.append(
+      el('div', { className: 'tp-head' }, el('span', { textContent: 'Gomme' }), ib('x', 'Fermer', false, closeToolProps)),
+      el('div', { className: 'tp-lbl', textContent: 'Pression du stylet' }),
+      seg
+    );
+    if (o.mode === 'size') {
+      const mVal = el('span', { textContent: o.min + '%' });
+      const mRng = el('input', { type: 'range', min: 0, max: 100, value: o.min, oninput: e => { o.min = +e.target.value; mVal.textContent = o.min + '%'; saveToolOpts(); } });
+      box.append(
+        el('div', { className: 'tp-row' }, el('div', { className: 'tp-lbl' }, el('span', { textContent: 'Taille minimale' }), mVal), mRng),
+        el('div', { className: 'tp-lbl', textContent: 'Opacité fixe selon le curseur.' })
+      );
+    } else {
+      box.append(el('div', { className: 'tp-lbl', textContent: 'Taille fixe, opacité selon la pression.' }));
+    }
     return;
   }
   const head = el('div', { className: 'tp-head' }, el('span', { textContent: isFill ? 'Remplissage' : 'Pipette' }), ib('x', 'Fermer', false, closeToolProps));
