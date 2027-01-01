@@ -83,15 +83,30 @@
 <div class="row"><button id="cOk" class="on">Valider</button><button id="cNo">Annuler</button></div>
 </div>
 
-<div id="dNew" class="modal" hidden><div class="box">
+<div id="dNew" class="modal" hidden><div class="box newdoc">
 <b>Nouveau canevas</b>
-<select id="preset"><option value="2480,3508,px">A4 (300 DPI)</option><option value="182,257,mm">B5 manga</option><option value="2560,1440,px">16:9 (2560 × 1440)</option><option value="2048,2048,px">Carré 2048</option><option value="" selected>Sur mesure</option></select>
-<div class="row">L <input id="nW" type="number" value="2560" style="width:90px"> H <input id="nH" type="number" value="1440" style="width:90px">
-<select id="unit"><option>px</option><option>cm</option><option>mm</option></select></div>
-<div class="row">DPI <input id="dpi" type="number" value="300" style="width:80px"></div>
+<div class="row nd-preset-row">
+  <select id="preset" aria-label="Préréglage de dimensions"></select>
+  <button id="nPresetDel" class="nd-icon" type="button" data-i="trash" aria-label="Supprimer ce préréglage" title="Supprimer ce préréglage" hidden></button>
+</div>
+<div class="row nd-dims">
+  <label class="nd-field">L <input id="nW" type="number" min="1" step="any" value="2560"></label>
+  <button id="nSwap" class="nd-icon" type="button" aria-label="Inverser largeur et hauteur" title="Portrait / Paysage">⇄</button>
+  <label class="nd-field">H <input id="nH" type="number" min="1" step="any" value="1440"></label>
+  <select id="unit" aria-label="Unité"><option>px</option><option>cm</option><option>mm</option></select>
+</div>
+<div class="row nd-dpi-row">
+  <label class="nd-field">DPI <input id="dpi" type="number" min="1" max="2400" step="1" value="300"></label>
+  <button id="nPresetSave" type="button" title="Enregistrer ce format dans les préréglages">+ Sauver le format</button>
+</div>
+<div id="nSaveRow" class="row nd-save-row" hidden>
+  <input id="nPresetName" type="text" maxlength="40" placeholder="Nom du format (ex. Couverture)" aria-label="Nom du préréglage">
+  <button id="nPresetSaveOk" class="nd-icon on" type="button" data-i="check" aria-label="Enregistrer ce format"></button>
+  <button id="nPresetSaveNo" class="nd-icon" type="button" data-i="x" aria-label="Annuler"></button>
+</div>
 <small id="nInfo"></small>
-<small>Le dessin actuel sera remplacé. Sauve le projet avant si tu veux le garder.</small>
-<div class="row"><button id="nOk" class="on">Créer</button><button id="nNo">Fermer</button></div>
+<small class="nd-warn">Le dessin actuel sera remplacé. Sauve le projet avant si tu veux le garder.</small>
+<div class="row nd-actions"><button id="nOk" class="on" type="button">Créer</button><button id="nNo" type="button">Fermer</button></div>
 </div></div>
 
 <div id="dExp" class="modal" hidden><div class="box">

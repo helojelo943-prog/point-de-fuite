@@ -5,7 +5,8 @@ Règles : une étape = un commit = un push, CACHE incrémenté dans sw.js, puis 
 
 - [x] 0. Vérifié : aucun fichier de code modifié dans git status (seuls AGENTS.md, CLAUDE.md, GEMINI.md, JOURNAL.md sont non suivis). Les modes/réglages Liquify sont déjà dans b4c855c (cache pdf-v23), détails ci-dessous.
 - [x] 1. Renommer les calques (cache pdf-v24).
-- [ ] 2. Préréglages de dimensions à la création d un nouveau fichier.
+- [ ] 1b. BUG : dupliquer un calque avec une sélection active duplique tout le calque. Attendu : le nouveau calque ne contient que la zone sélectionnée (sans sélection, comportement actuel). Commit à part.
+- [x] 2. Préréglages de dimensions à la création d un nouveau fichier (cache pdf-v25).
 - [ ] 3. Variante de gomme : la pression règle uniquement la taille (opacité fixe). Garder la gomme actuelle.
 - [ ] 4. Option d anticrénelage pour les pinceaux et la gomme (existe déjà pour Encre seulement).
 - [ ] 5. Historique plafonné en mémoire (environ 200 Mo, au moins quelques retours gardés) au lieu de 30 entrées fixes. js/history.js. Libérer aussi les canvas temporaires.
@@ -16,6 +17,11 @@ Règles : une étape = un commit = un push, CACHE incrémenté dans sw.js, puis 
 
 Pas de passage à WebGL.
 
+
+## Étape 2 : Préréglages de dimensions
+- Fait : registre `PRESET_GROUPS` dans `js/io.js` (17 formats répartis en 3 groupes : Impression & Manga dont A5/A4/A3 200 DPI/B5/B4 200 & 300 DPI/US Comic, Écran & Vidéo dont FHD/QHD/4K/iPad, Web & Réseaux dont Carré/4:5/9:16/Webtoon ; A3 300 DPI omis car 17,4 Mpx > limite 16,7 Mpx). Correction du DPI figé sur les préréglages mm/cm (chaque préréglage physique impose son DPI), synchronisation automatique vers « Sur mesure » quand les champs changent, bouton Portrait/Paysage (⇄), formats personnalisés sauvegardés/supprimables dans `localStorage` (`pdf-presets`, sans `prompt()`), estimation mémoire par calque dans `#nInfo`, boutons Créer/Sauver désactivés si taille invalide, police 16px anti-zoom iOS. Cache `pdf-v25`.
+- Fichiers : `index.html`, `js/io.js`, `css/app.css`, `sw.js`, `JOURNAL.md`.
+- À tester sur iPad : ouvrir Nouveau, parcourir les groupes de formats, vérifier A3/B4/B5/4K/iPad et l'absence de zoom clavier sur L/H/DPI/nom, inverser Portrait/Paysage, enregistrer puis supprimer un format personnalisé (et sa persistance après rechargement), vérifier la désactivation de Créer sur une taille hors limite (ex. 9000 px ou 5 px).
 
 ## Étape 1 : Renommer les calques
 - Fait : champ `Nom` dans le tiroir d'options du calque/groupe (bouton %) + bouton valider ; double-clic sur le nom ouvre et sélectionne le champ (desktop). Undo/redo géré dans `snapshotState`/`restoreState` (`js/state.js`), sauvegarde JSON/IndexedDB inchangée (`name` déjà sérialisé). Taille police 16px pour éviter le zoom iOS. Cache `pdf-v24`.
