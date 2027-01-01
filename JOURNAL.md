@@ -5,7 +5,7 @@ Règles : une étape = un commit = un push, CACHE incrémenté dans sw.js, puis 
 
 - [x] 0. Vérifié : aucun fichier de code modifié dans git status (seuls AGENTS.md, CLAUDE.md, GEMINI.md, JOURNAL.md sont non suivis). Les modes/réglages Liquify sont déjà dans b4c855c (cache pdf-v23), détails ci-dessous.
 - [x] 1. Renommer les calques (cache pdf-v24).
-- [ ] 1b. BUG : dupliquer un calque avec une sélection active duplique tout le calque. Attendu : le nouveau calque ne contient que la zone sélectionnée (sans sélection, comportement actuel). Commit à part.
+- [x] 1b. BUG : dupliquer un calque avec une sélection active duplique tout le calque. Attendu : le nouveau calque ne contient que la zone sélectionnée (sans sélection, comportement actuel). Commit à part (cache pdf-v27).
 - [x] 2. Préréglages de dimensions à la création d un nouveau fichier (cache pdf-v25).
 - [x] 3. Variante de gomme : la pression règle uniquement la taille (opacité fixe). Garder la gomme actuelle (cache pdf-v26).
 - [ ] 4. Option d anticrénelage pour les pinceaux et la gomme (existe déjà pour Encre seulement).
@@ -17,6 +17,11 @@ Règles : une étape = un commit = un push, CACHE incrémenté dans sw.js, puis 
 
 Pas de passage à WebGL.
 
+
+## Étape 1b : Duplication d'un calque avec sélection active
+- Fait : dans `$('lDup').onclick` (`js/ui-layers.js`), si `hasSel()` est vrai sur un calque normal, application de `S.selMask` via `destination-in` sur le canvas du nouveau calque (puis retour en `source-over`) et message de confirmation. Sans sélection (et pour les groupes), comportement inchangé. La sélection reste active après duplication (même logique que `lMask`). Cache `pdf-v27`.
+- Fichiers : `js/ui-layers.js`, `sw.js`, `JOURNAL.md`.
+- À tester sur iPad : tracer une sélection (lasso), dupliquer un calque dessiné et vérifier que le nouveau calque ne contient que la zone sélectionnée (bords nets/anti-crénelés conservés), vérifier l'undo/redo, tester sur un calque avec masque et sans sélection, et vérifier la persistance après rechargement.
 
 ## Étape 3 : Variante de gomme (pression sur la taille, opacité fixe)
 - Fait : panneau de réglages au re-clic sur l'outil Gomme (`has-props`, `#toolProps`), persistance dans `localStorage` (`pdf-tool-opts` -> `gomme: { mode: 'opacity' | 'size', min: 15 }`). Mode `Opacité` inchangé par défaut (taille fixe, opacité selon pression). Mode `Taille` : opacité strictement fixe selon le curseur latéral, taille modulée par la pression avec curseur `Taille minimale` (0–100 %, défaut 15 %) et espacement dynamique dans `paintTo` pour garder des traits continus même fins. Double-tap affiche le mode actif (`Gomme (opacité)` / `Gomme (taille)`). Cache `pdf-v26`.

@@ -479,7 +479,15 @@ $('lDup').onclick=()=>ops(()=>{
     S.layers.splice(++S.active,0,n);
   }else{
     const n=layer(a.name+' copie',{parentId:a.parentId,op:a.op,vis:a.vis,tone:a.tone,lockA:a.lockA});
-    n.c.getContext('2d').drawImage(a.c,0,0);
+    const nx=n.c.getContext('2d');
+    nx.drawImage(a.c,0,0);
+    if(hasSel()){
+      // Avec une sélection active, on conserve uniquement les pixels compris dans S.selMask.
+      nx.globalCompositeOperation='destination-in';
+      nx.drawImage(S.selMask,0,0);
+      nx.globalCompositeOperation='source-over';
+      say('Sélection dupliquée sur un nouveau calque');
+    }
     if(a.mask){const mc=mk();mc.getContext('2d').drawImage(a.mask.c,0,0);n.mask={c:mc,vis:a.mask.vis}}
     S.layers.splice(++S.active,0,n);
   }
