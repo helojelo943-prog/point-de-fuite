@@ -8,7 +8,7 @@ Règles : une étape = un commit = un push, CACHE incrémenté dans sw.js, puis 
 - [x] 1b. BUG : dupliquer un calque avec une sélection active duplique tout le calque. Attendu : le nouveau calque ne contient que la zone sélectionnée (sans sélection, comportement actuel). Commit à part (cache pdf-v27).
 - [x] 2. Préréglages de dimensions à la création d un nouveau fichier (cache pdf-v25).
 - [x] 3. Variante de gomme : la pression règle uniquement la taille (opacité fixe). Garder la gomme actuelle (cache pdf-v26).
-- [ ] 4. Option d anticrénelage pour les pinceaux et la gomme (existe déjà pour Encre seulement).
+- [r] 4. Option d anticrénelage pour les pinceaux et la gomme (existe déjà pour Encre seulement) (cache pdf-v28).
 - [ ] 5. Historique plafonné en mémoire (environ 200 Mo, au moins quelques retours gardés) au lieu de 30 entrées fixes. js/history.js. Libérer aussi les canvas temporaires.
 - [ ] 6. Outil Ligne (droite), compatible avec l aimantation aux points de fuite.
 - [ ] 7. Onglet Paramètres, puis ligne par maintien façon Procreate (tracer, maintenir le stylet immobile, le trait devient droit), désactivable dans cet onglet.
@@ -17,6 +17,11 @@ Règles : une étape = un commit = un push, CACHE incrémenté dans sw.js, puis 
 
 Pas de passage à WebGL.
 
+
+## Étape 4 : Anticrénelage pour les pinceaux et la gomme
+- Fait : généralisation de l'option `aa` (défaut `true`, persistée dans `localStorage` `pdf-tool-opts`) à `fin`, `gras` et `gomme` en plus d'`encre`. Dans `dab()` (`js/tools.js`), `hard = S.toolOpts[cur.t]?.aa === false` coupe strictement sur `dist > r` (`cv = 1`, rayon min `0.72 px`) y compris pour `gras` dont `soft(r)` est plus large. Boutons `fin` et `gras` passés en `has-props`, ouverture du panneau `#toolProps` au re-clic dans `js/app.js`, helper `aaBtn()` partagé entre `encre`, `fin`, `gras` et `gomme`. Cache `pdf-v28`.
+- Fichiers : `index.html`, `js/state.js`, `js/app.js`, `js/tools.js`, `sw.js`, `JOURNAL.md`.
+- À tester sur iPad : re-taper sur Crayon fin, Crayon gras et Gomme pour vérifier l'ouverture du panneau et le toggle Anticrénelage, tracer/effacer zoomé à fond avec AA activé vs désactivé (y compris à petite taille 1–2 px et en diagonale), vérifier la persistance après rechargement.
 
 ## Étape 1b : Duplication d'un calque avec sélection active
 - Fait : dans `$('lDup').onclick` (`js/ui-layers.js`), si `hasSel()` est vrai sur un calque normal, application de `S.selMask` via `destination-in` sur le canvas du nouveau calque (puis retour en `source-over`) et message de confirmation. Sans sélection (et pour les groupes), comportement inchangé. La sélection reste active après duplication (même logique que `lMask`). Cache `pdf-v27`.

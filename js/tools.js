@@ -47,7 +47,8 @@ export function dab(x, y, pr, tilt) {
   const b = S.brush[cur.t];
   const def = BRUSHES[cur.t], press = def.press(pr);
   let r = def.radius(b.size, press, tilt), k = b.op / 100 * 255 * def.alpha(press);
-  const hard = cur.t === 'encre' && !S.toolOpts.encre.aa;
+  const hard = S.toolOpts[cur.t]?.aa === false;
+  // Rayon min 0.72 px sans anticrénelage : évite les trous sur les traits fins diagonaux.
   if (hard) r = Math.max(r, 0.72);
   else if (r < 0.6) { k *= r / 0.6; r = 0.6; }
   const x0 = Math.max(0, Math.floor(x - r - 1)), x1 = Math.min(S.W - 1, Math.ceil(x + r + 1));
@@ -57,10 +58,17 @@ export function dab(x, y, pr, tilt) {
   const amask = S.amask;
   for (let j = y0; j <= y1; j++) {
     for (let i = x0; i <= x1; i++) {
-      let cv = (r + 0.5 - Math.hypot(i + 0.5 - x, j + 0.5 - y)) / soft;
-      if (cv <= 0) continue;
-      if (hard) { if (cv < 0.5) continue; cv = 1; }
-      else if (cv > 1) cv = 1;
+      const dist = Math.hypot(i + 0.5 - x, j + 0.5 - y);
+      let cv;
+      if (hard) {
+        // Bord dur calé sur le vrai rayon r (identique à soft=1 avec gras).
+        if (dist > r) continue;
+        cv = 1;
+      } else {
+        cv = (r + 0.5 - dist) / soft;
+        if (cv <= 0) continue;
+        if (cv > 1) cv = 1;
+      }
       let a = cv * k;
       if (gAmt) a *= 1 - gAmt * grain[(j & 255) * GR + (i & 255)] * (1.2 - press * 0.5);
       const o = (j * S.W + i) * 4;
@@ -742,6 +750,11 @@ export function renderToolProps() {
   box.hidden = false; box.replaceChildren();
   const isFill = S.toolPropsFor === 'fill';
   const o = S.toolOpts[S.toolPropsFor];
+  const aaBtn = () => el('button', {
+    className: 'tp-toggle' + (o.aa ? ' on' : ''),
+    textContent: o.aa ? 'Anticrénelage activé' : 'Anticrénelage désactivé',
+    onclick: () => { o.aa = !o.aa; saveToolOpts(); renderToolProps(); }
+  });
   if (S.toolPropsFor === 'liquify') {
     const modes = [
       ['push', 'Pousser'],
@@ -776,7 +789,14 @@ export function renderToolProps() {
       el('div', { className: 'tp-head' }, el('span', { textContent: 'Encre' }), ib('x', 'Fermer', false, closeToolProps)),
       row('Taille minimale', 'min', 100),
       row('Stabilisation', 'stab', 100),
-      el('button', { className: 'tp-toggle' + (o.aa ? ' on' : ''), textContent: o.aa ? 'Anticrénelage activé' : 'Anticrénelage désactivé', onclick: () => { o.aa = !o.aa; saveToolOpts(); renderToolProps(); } }));
+      aaBtn());
+    return;
+  }
+  if (S.toolPropsFor === 'fin' || S.toolPropsFor === 'gras') {
+    box.append(
+      el('div', { className: 'tp-head' }, el('span', { textContent: S.toolPropsFor === 'fin' ? 'Crayon fin' : 'Crayon gras' }), ib('x', 'Fermer', false, closeToolProps)),
+      aaBtn()
+    );
     return;
   }
   if (S.toolPropsFor === 'gomme') {
@@ -804,6 +824,7 @@ export function renderToolProps() {
     } else {
       box.append(el('div', { className: 'tp-lbl', textContent: 'Taille fixe, opacité selon la pression.' }));
     }
+    box.append(aaBtn());
     return;
   }
   const head = el('div', { className: 'tp-head' }, el('span', { textContent: isFill ? 'Remplissage' : 'Pipette' }), ib('x', 'Fermer', false, closeToolProps));

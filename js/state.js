@@ -148,7 +148,9 @@ export const S = {
     fill: { src: 'all', tol: 24, op: 100, grow: 3 },
     pick: { src: 'all' },
     encre: { min: 15, stab: 0, aa: true },
-    gomme: { mode: 'opacity', min: 15 },
+    fin: { aa: true },
+    gras: { aa: true },
+    gomme: { mode: 'opacity', min: 15, aa: true },
     liquify: { mode: 'push' }
   },
   toolPropsFor: null,
@@ -220,9 +222,12 @@ try {
       if (Number.isFinite(+sv.encre.min)) S.toolOpts.encre.min = clamp(+sv.encre.min, 0, 100);
       if (Number.isFinite(+sv.encre.stab)) S.toolOpts.encre.stab = clamp(+sv.encre.stab, 0, 100);
     }
+    if (sv.fin) S.toolOpts.fin.aa = sv.fin.aa !== false;
+    if (sv.gras) S.toolOpts.gras.aa = sv.gras.aa !== false;
     if (sv.gomme) {
       if (sv.gomme.mode === 'opacity' || sv.gomme.mode === 'size') S.toolOpts.gomme.mode = sv.gomme.mode;
       if (Number.isFinite(+sv.gomme.min)) S.toolOpts.gomme.min = clamp(+sv.gomme.min, 0, 100);
+      S.toolOpts.gomme.aa = sv.gomme.aa !== false;
     }
     if (sv.liquify && ['push', 'twirlCW', 'twirlCCW', 'pinch', 'expand', 'reconstruct'].includes(sv.liquify.mode)) {
       S.toolOpts.liquify.mode = sv.liquify.mode;
