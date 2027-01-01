@@ -221,7 +221,8 @@ function buildLayerRows(container,parentId,depth){
       row.append(thumb(l,false));
     }
     const main=el('div',{className:'lmain'});
-    main.append(el('span',{className:'lname',textContent:l.name}));
+    const nameEl=el('span',{className:'lname',textContent:l.name});
+    main.append(nameEl);
     if(isGrp){
       const cc=S.layers.filter(x=>x.parentId===l.id).length;
       main.append(el('span',{className:'lsub',textContent:cc+(cc>1?' éléments':' élément')+(l.collapsed?' · replié':'')}));
@@ -231,7 +232,8 @@ function buildLayerRows(container,parentId,depth){
     row.append(main);
     if(isSel)row.append(el('span',{className:'mcheck',title:'Sélectionné'},icon('checkS')));
     const pct=Math.round(l.op*100);
-    const opBtn=el('button',{className:'opbtn'+(isOpOpen?' on':(pct<100?' mod':'')),textContent:pct+'%',title:"Régler l'opacité de "+l.name,ariaLabel:'Opacité de '+l.name,onclick:e=>{e.stopPropagation();S.openOpId=S.openOpId===l.id?null:l.id;ui()}});
+    const opBtn=el('button',{className:'opbtn'+(isOpOpen?' on':(pct<100?' mod':'')),textContent:pct+'%',title:'Options de '+l.name+' (nom, opacité)',ariaLabel:'Options de '+l.name,onclick:e=>{e.stopPropagation();S.openOpId=S.openOpId===l.id?null:l.id;ui()}});
+    nameEl.addEventListener('dblclick',e=>{e.stopPropagation();if(S.curves)return;S.openOpId=l.id;ui();const inp=document.querySelector('#layers .item[data-id="'+l.id+'"]')?.parentElement?.querySelector('.nameinp');if(inp){inp.focus();inp.select()}});
     const eye=ib(l.vis?'eye':'eyeoff',l.vis?'Masquer':'Afficher',false,e=>{e.stopPropagation();const s=snapshotState();l.vis=!l.vis;pushState(s);ui();dirty()});
     eye.classList.add('leye');
     row.append(opBtn,eye);
@@ -244,6 +246,40 @@ function buildLayerRows(container,parentId,depth){
       const rng=el('input',{type:'range',min:0,max:100,value:pct,ariaLabel:'Opacité de '+l.name,
         oninput:e=>{before=before||snapshotState();l.op=e.target.value/100;valEl.textContent=e.target.value+'%';opBtn.textContent=e.target.value+'%';opBtn.classList.toggle('mod',+e.target.value<100);draw()},
         onchange:()=>{if(before)pushState(before);before=null;dirty()}});
+      let cancelRename=false;
+      const nameInp=el('input',{type:'text',className:'nameinp',value:l.name,maxLength:60,ariaLabel:'Nom de '+l.name,placeholder:'Nom du calque'});
+      const commitRename=()=>{
+        if(cancelRename){cancelRename=false;nameInp.value=l.name;return}
+        if(!S.layers.includes(l))return;
+        const next=nameInp.value.trim();
+        if(!next){nameInp.value=l.name;return}
+        if(next===l.name){nameInp.value=next;return}
+        const s=snapshotState();
+        l.name=next;
+        pushState(s);
+        nameEl.textContent=next;
+        opBtn.title='Options de '+next+' (nom, opacité)';
+        opBtn.ariaLabel='Options de '+next;
+        rng.ariaLabel='Opacité de '+next;
+        nameInp.ariaLabel='Nom de '+next;
+        nameInp.value=next;
+        const mSub=nodeWrap.querySelector('.item.is-mask .lsub');
+        if(mSub)mSub.textContent=next;
+        dirty();
+      };
+      nameInp.addEventListener('keydown',e=>{
+        e.stopPropagation();
+        if(e.key==='Enter'){e.preventDefault();nameInp.blur()}
+        else if(e.key==='Escape'){e.preventDefault();cancelRename=true;nameInp.blur()}
+      });
+      nameInp.addEventListener('blur',commitRename);
+      const nameOk=ib('check','Valider le nom',false,e=>{e.stopPropagation();commitRename();nameInp.blur()});
+      nameOk.classList.add('nameok');
+      nameOk.addEventListener('pointerdown',e=>e.preventDefault());
+      const nameRow=el('div',{className:'opdrawer'});
+      const nrRails=makeRails(aCols);if(nrRails)nameRow.append(nrRails);
+      nameRow.append(el('span',{textContent:'Nom',style:'opacity:.75'}),nameInp,nameOk);
+      nodeWrap.append(nameRow);
       const drawer=el('div',{className:'opdrawer'});
       const drRails=makeRails(aCols);if(drRails)drawer.append(drRails);
       drawer.append(el('span',{textContent:l.tone?.on?'Valeur':'Opacité',style:'opacity:.75'}),rng,valEl);

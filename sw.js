@@ -1,4 +1,4 @@
-const CACHE = 'pdf-v23';
+const CACHE = 'pdf-v24';
 const ASSETS = [
   './',
   './index.html',

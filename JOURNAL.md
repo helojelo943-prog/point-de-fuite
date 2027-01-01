@@ -4,7 +4,7 @@
 Règles : une étape = un commit = un push, CACHE incrémenté dans sw.js, puis case cochée et note ici. Ne jamais mélanger deux étapes. Vérifier si la fonction existe déjà avant de coder. Pas de tests coûteux (node --check suffit), indiquer ce qui reste à tester sur iPad. S arrêter proprement : jamais de code à moitié écrit dans un commit.
 
 - [x] 0. Vérifié : aucun fichier de code modifié dans git status (seuls AGENTS.md, CLAUDE.md, GEMINI.md, JOURNAL.md sont non suivis). Les modes/réglages Liquify sont déjà dans b4c855c (cache pdf-v23), détails ci-dessous.
-- [ ] 1. Renommer les calques.
+- [x] 1. Renommer les calques (cache pdf-v24).
 - [ ] 2. Préréglages de dimensions à la création d un nouveau fichier.
 - [ ] 3. Variante de gomme : la pression règle uniquement la taille (opacité fixe). Garder la gomme actuelle.
 - [ ] 4. Option d anticrénelage pour les pinceaux et la gomme (existe déjà pour Encre seulement).
@@ -15,6 +15,12 @@ Règles : une étape = un commit = un push, CACHE incrémenté dans sw.js, puis 
 - [ ] 9. Fluidité avec une vingtaine de calques : mettre en cache les calques sous et au-dessus du calque actif (js/render.js). Attention aux modes de fusion, groupes, masques, trames, invalidation. Le plus délicat.
 
 Pas de passage à WebGL.
+
+
+## Étape 1 : Renommer les calques
+- Fait : champ `Nom` dans le tiroir d'options du calque/groupe (bouton %) + bouton valider ; double-clic sur le nom ouvre et sélectionne le champ (desktop). Undo/redo géré dans `snapshotState`/`restoreState` (`js/state.js`), sauvegarde JSON/IndexedDB inchangée (`name` déjà sérialisé). Taille police 16px pour éviter le zoom iOS. Cache `pdf-v24`.
+- Fichiers : `js/state.js`, `js/ui-layers.js`, `css/app.css`, `sw.js`, `JOURNAL.md`.
+- À tester sur iPad : ouvrir tiroir % d'un calque et d'un groupe, éditer le nom au clavier virtuel, valider par Entrée et par le bouton coche, vérifier l'absence de zoom automatique, la mise à jour du sous-titre du masque, undo/redo, persistance après rechargement.
 
 ## Audit fluidité (en cours)
 Demande : après une longue session, seul le canevas saccade (interface fluide), puis ça revient. Trouver méthodiquement les failles d optimisation, sans modifier le code.

@@ -312,6 +312,7 @@ export function snapshotState() {
   return {
     layers: S.layers.map(l => ({
       l,
+      name: l.name,
       op: l.op,
       vis: l.vis,
       parentId: l.parentId ?? null,
@@ -330,6 +331,7 @@ export function snapshotState() {
 
 export function restoreState(s) {
   S.layers = s.layers.map(o => {
+    if (o.name !== undefined) o.l.name = o.name;
     o.l.op = o.op;
     o.l.vis = o.vis;
     o.l.parentId = o.parentId ?? null;
