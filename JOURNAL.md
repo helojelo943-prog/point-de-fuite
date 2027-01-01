@@ -1,0 +1,43 @@
+# Journal (entrée la plus récente en haut)
+
+## ROADMAP (à faire dans cet ordre, du plus simple au plus dur)
+Règles : une étape = un commit = un push, CACHE incrémenté dans sw.js, puis case cochée et note ici. Ne jamais mélanger deux étapes. Vérifier si la fonction existe déjà avant de coder. Pas de tests coûteux (node --check suffit), indiquer ce qui reste à tester sur iPad. S arrêter proprement : jamais de code à moitié écrit dans un commit.
+
+- [x] 0. Vérifié : aucun fichier de code modifié dans git status (seuls AGENTS.md, CLAUDE.md, GEMINI.md, JOURNAL.md sont non suivis). Les modes/réglages Liquify sont déjà dans b4c855c (cache pdf-v23), détails ci-dessous.
+- [ ] 1. Renommer les calques.
+- [ ] 2. Préréglages de dimensions à la création d un nouveau fichier.
+- [ ] 3. Variante de gomme : la pression règle uniquement la taille (opacité fixe). Garder la gomme actuelle.
+- [ ] 4. Option d anticrénelage pour les pinceaux et la gomme (existe déjà pour Encre seulement).
+- [ ] 5. Historique plafonné en mémoire (environ 200 Mo, au moins quelques retours gardés) au lieu de 30 entrées fixes. js/history.js. Libérer aussi les canvas temporaires.
+- [ ] 6. Outil Ligne (droite), compatible avec l aimantation aux points de fuite.
+- [ ] 7. Onglet Paramètres, puis ligne par maintien façon Procreate (tracer, maintenir le stylet immobile, le trait devient droit), désactivable dans cet onglet.
+- [ ] 8. Transformation : la rotation manque, notamment sur une sélection. Ajouter une poignée de rotation, au plus proche voisin, avec undo correct.
+- [ ] 9. Fluidité avec une vingtaine de calques : mettre en cache les calques sous et au-dessus du calque actif (js/render.js). Attention aux modes de fusion, groupes, masques, trames, invalidation. Le plus délicat.
+
+Pas de passage à WebGL.
+
+## Audit fluidité (en cours)
+Demande : après une longue session, seul le canevas saccade (interface fluide), puis ça revient. Trouver méthodiquement les failles d optimisation, sans modifier le code.
+Étapes : 1. boucle de rendu (js/render.js) 2. gestes et tracé (app.js, tools.js) 3. mémoire (historique, canvas, sauvegarde) 4. questions sur l environnement, puis propositions.
+Fait (lecture du code, rien mesuré, aucun code modifié) :
+- Historique : 30 entrées avant/après sans limite mémoire (history.js).
+- getImageData plein canevas : remplissage, sélection, transformation, courbes, liquify (tools.js).
+- Hachures de sélection : redessin toutes les 50 ms (render.js).
+- Sauvegarde auto : réencodage PNG des calques modifiés 4 s après (io.js).
+- Canvas temporaires de transformation non libérés explicitement.
+Reste : réponses de l utilisatrice sur l environnement, mesure, puis correctifs après accord.
+
+## Liquify : ajouter des options
+Demande : l'outil est trop limité, il faut pouvoir bien modifier et ajuster un dessin.
+Fait : version « pousser » (commit 623867b, cache pdf-v21), fonctionne. Code : section liquify de js/tools.js.
+État vérifié dans git log (b4c855c, cache pdf-v23, poussé sur origin/main) et js/tools.js / js/state.js :
+- Fait : 6 modes (Pousser, Tourbillon +, Tourbillon -, Pincer, Gonfler, Reconstruire ; actifs aussi stylet immobile sauf Pousser), panneau mode au re-clic sauvegardé dans localStorage (pdf-tool-opts), respect sélection, undo/redo pixels par zone (pushPixelRect), rendu plus proche voisin. node --check OK (tools.js, state.js, app.js, sw.js).
+- Non fait (absent de b4c855c) : mode Lisser ; réglages dureté, calque/tous visibles, rendu net/lissé, Tout restaurer ; champ de déformation conservé entre gestes et undo/redo du champ ; prise en compte explicite de alpha verrouillé (à vérifier).
+- À tester sur iPad : les 6 modes au stylet (glissé et immobile), panneau de réglages et persistance, sélection, masques, undo/redo, mémoire sur grande toile.
+- Note CACHE : pas d incrément de sw.js (pdf-v23) à l étape 0 car aucun fichier applicatif n a changé.
+Roadmap :
+1. Modes Pousser, Gonfler, Pincer, Tourner (2 sens), Lisser, Restaurer (actifs aussi stylet immobile, sauf Pousser).
+2. Panneau de réglages : mode, dureté, calque actif ou tous les visibles, rendu net ou lissé, Tout restaurer.
+3. Champ de déformation conservé entre les gestes, rééchantillonnage depuis l'image d'origine (pas de dégradation).
+4. Undo/redo restaurant pixels et champ ; réglages sauvegardés ; cache pdf-v22.
+Attention : sélection, alpha verrouillé, masques, mémoire sur iPad.
