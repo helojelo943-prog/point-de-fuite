@@ -12,7 +12,7 @@
 - **Performance & sobriété mémoire (cible iPad)** : éviter les boucles pixel par pixel coûteuses, les duplications de canvas plein format et le recompositing complet à chaque frame. L'app doit rester fluide même sur des toiles lourdes ou des projets longs.
 
 ## 3. Architecture cible
-Découpage en modules ES natifs (`css/app.css` + `js/` : `state`, `history`, `render`, `tools`, `perspective`, `ui-layers`, `io`, `app`) autour de 4 principes :
+Découpage en modules ES natifs (`css/app.css` + `js/` : `state`, `history`, `render`, `tools`, `perspective`, `ui-layers`, `io`, `timelapse`, `app`) autour de 4 principes :
 1. **Schéma de nœud unique** (`LAYER_DEFAULTS`, fonctions centralisées `cloneNode` / `snapshot` / `restore`) : tout nouveau champ (`blend`, masque, tramage, etc.) est automatiquement pris en compte dans l'historique undo/redo, la duplication, la fusion, l'export PNG et le JSON.
 2. **Cache haut/bas pendant le dessin** : au début d'un trait, aplatir une fois ce qui est sous le calque actif (1 canvas) et au-dessus (1 canvas). Pendant le trait, recomposer uniquement 3 couches au lieu de toute la pile.
 3. **Brushs par tampons (`stamp`)** : remplacer les calculs pixel (`Math.hypot`) à chaque point par de petits canvas tampons pré-calculés et collés via `drawImage`.

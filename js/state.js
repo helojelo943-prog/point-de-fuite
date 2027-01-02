@@ -62,7 +62,8 @@ export const ICONS = {
   unlock: 'M6 11h12v10H6zM8 11V8a4 4 0 018-1',
   target: 'M5 12a7 7 0 1014 0 7 7 0 10-14 0M12 2v5M12 17v5M2 12h5M17 12h5',
   horizon: 'M2 12h20M7 12a5 5 0 0110 0',
-  line: 'M4 20L16 8M18 2v8M14 6h8'
+  line: 'M4 20L16 8M18 2v8M14 6h8',
+  timelapse: 'M12 21a9 9 0 100-18 9 9 0 000 18zM10 8.5l5.5 3.5-5.5 3.5z'
 };
 
 export const icon = n => {
@@ -197,13 +198,19 @@ export const S = {
   pending: null,
   drag: null,
   downloads: null,
+  tlCanvas: null,
+  tlCtx: null,
+  tlBusy: false,
   // Callbacks enregistrés par app.js / render.js / ui-layers.js / io.js
   cb: {
     draw: () => {},
     ui: () => {},
     dirty: () => {},
     clearSel: () => {},
-    selUi: () => {}
+    selUi: () => {},
+    tlMark: null,
+    tlPause: null,
+    tlReset: null
   }
 };
 
@@ -553,6 +560,7 @@ export function freeTempCanvases() {
   if (S.pickCanvas) { S.pickCanvas.width = S.pickCanvas.height = 0; }
   if (S.liveMaskCanvas) { S.liveMaskCanvas.width = S.liveMaskCanvas.height = 0; }
   if (S.layerWorkCanvas) { S.layerWorkCanvas.width = S.layerWorkCanvas.height = 0; }
+  if (S.tlCanvas && !S.tlBusy) { S.tlCanvas.width = S.tlCanvas.height = 0; }
   for (const entry of S.grpPool) {
     if (entry && entry.c) entry.c.width = entry.c.height = 0;
   }

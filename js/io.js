@@ -134,7 +134,7 @@ $('nPresetDel').onclick=()=>{
 };
 $('bNew').onclick=()=>{closeSaveRow();renderPresets(matchPresetVal());$('dNew').hidden=false;info()};
 $('nNo').onclick=()=>{closeSaveRow();$('dNew').hidden=true};
-$('nOk').onclick=()=>{const [w,h]=dims();if(!ok(w,h))return;closeSaveRow();closeTransform(false);closeCurves(false);$('dNew').hidden=true;newDoc(w,h)};
+$('nOk').onclick=()=>{const [w,h]=dims();if(!ok(w,h))return;closeSaveRow();closeTransform(false);closeCurves(false);$('dNew').hidden=true;newDoc(w,h);S.cb.tlReset?.()};
 const loadImg=src=>new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=src});
 $('fImg').onchange=async e=>{
   const f=e.target.files[0];e.target.value='';if(!f)return;const u=URL.createObjectURL(f);
@@ -146,7 +146,8 @@ $('fImg').onchange=async e=>{
 };
 async function save(filename,data){
   if(!S.downloads){
-    const f=new File([data],filename,{type:filename.endsWith('.png')?'image/png':'application/json'});
+    const mime=filename.endsWith('.png')?'image/png':filename.endsWith('.mp4')?'video/mp4':filename.endsWith('.webm')?'video/webm':'application/json';
+    const f=new File([data],filename,{type:mime});
     if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]});return true}catch(e){if(e.name==='AbortError')return false}}
     const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);return true;
   }
@@ -212,4 +213,4 @@ async function autosave(){
   catch(e){if(!warned){say('Sauvegarde automatique indisponible : sauve le projet en fichier.');warned=true}}
 }
 
-export { load, idb, at, dirty, autosave };
+export { load, idb, at, dirty, autosave, save };

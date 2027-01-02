@@ -321,7 +321,7 @@ function compose(rect) {
   for (const g of list) g.restore();
 }
 
-function composed() {
+export function composed() {
   if (!comp) { comp = document.createElement('canvas'); cx = comp.getContext('2d'); }
   if (comp.width !== S.W || comp.height !== S.H) { comp.width = S.W; comp.height = S.H; compKey = ''; }
   const cur = S.cur;

@@ -5,6 +5,7 @@ import { animateCam, compositeMaskedStroke, draw, fit, hasSel, maskStrokeApply, 
 import { finishLine } from './perspective.js';
 import { panel, ui } from './ui-layers.js';
 import { at, autosave, dirty, idb, load } from './io.js';
+import { initTimelapse, openTimelapse } from './timelapse.js';
 
 Object.assign(S.cb, { draw, ui, dirty, clearSel, selUi });
 const step = (from, to, key) => stepHistory(from, to, key, { selUndoPoint, closeTransform });
@@ -431,6 +432,7 @@ $('sClear').onclick=()=>{if(S.selPts.length>0)cancelOpenPath();else clearSel()};
 $('bLayers').onclick=()=>panel('pL');
 $('bPersp').onclick=()=>panel('pV');
 $('bMenu').onclick=()=>$('menu').hidden=!$('menu').hidden;
+$('bTimelapse').onclick=()=>{closeTransform(true);openTimelapse()};
 $('menu').addEventListener('click',e=>{if(e.target.tagName==='BUTTON')$('menu').hidden=true});
 $('menu').addEventListener('change',()=>$('menu').hidden=true);
 document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>setTool(b.dataset.t));
@@ -480,9 +482,10 @@ $('cAlpha').onclick=()=>setCurveMode('a');
 $('cReset').onclick=()=>setCurveMode(S.curves.mode);
 let cdrag=null,tap={t:0};
 const cpt=e=>{const r=cv.getBoundingClientRect();return[clamp((e.clientX-r.left)/r.width*255,0,255),clamp(255-(e.clientY-r.top)/r.height*255,0,255)]};
-document.addEventListener('visibilitychange',()=>{if(document.hidden){resetPointers();if(!S.cur&&!S.curves){freeTempCanvases();autosave()}}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){resetPointers();S.cb.tlPause?.();if(!S.cur&&!S.curves){freeTempCanvases();autosave()}}});
 (async()=>{
   newDoc(2560,1440);clearTimeout(at);
+  initTimelapse();
   try{
     const db=await idb(),r=db.transaction('p').objectStore('p').get('last');
     const p=await new Promise((res,rej)=>{r.onsuccess=()=>res(r.result);r.onerror=rej});

@@ -157,3 +157,30 @@ body.fs .float:not(#fsExit):not(#rotReset),body.fs #curveBox{display:none!import
 .newdoc .nd-warn{opacity:.72}
 .newdoc .nd-actions{justify-content:flex-end;gap:8px}
 .newdoc button:disabled{opacity:.45;cursor:not-allowed}
+
+#tlBox{max-width:440px;gap:10px}
+#tlBox .tl-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+#tlBox .tl-stats{font-size:12px;opacity:.7;white-space:nowrap}
+#tlPreviewWrap{display:flex;flex-direction:column;gap:6px}
+#tlPreview{width:100%;max-height:44vh;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:10px;display:block}
+#tlBox .tl-bar-ctrl{display:flex;align-items:center;gap:8px}
+#tlPlay{min-width:40px;width:40px;height:40px;border:1px solid var(--line);font-size:14px;flex:none}
+#tlRange{flex:1;min-width:0;height:36px;accent-color:var(--accent)}
+#tlBox .tl-pos{font-size:12px;font-variant-numeric:tabular-nums;opacity:.75;min-width:48px;text-align:right}
+#tlBox .tl-actions{display:flex}
+#tlExport{flex:1;height:42px;font-weight:600}
+#tlProgWrap{display:flex;flex-direction:column;gap:4px}
+#tlBox .tl-prog{height:8px;border-radius:999px;background:var(--bg);border:1px solid var(--line);overflow:hidden}
+#tlBarFill{height:100%;width:0%;background:var(--accent);transition:width .1s linear}
+#tlProgTxt{font-size:12px;opacity:.75}
+#tlBox .tl-opts{border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:6px 10px}
+#tlBox .tl-opts summary{cursor:pointer;font-weight:600;padding:4px 0;list-style-position:inside}
+#tlBox .tl-opts-body{display:flex;flex-direction:column;gap:8px;padding-top:6px}
+#tlBox .tl-chk{display:flex;align-items:center;gap:8px;min-height:32px}
+#tlBox .tl-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#tlBox .tl-grid label{display:flex;flex-direction:column;gap:4px;font-size:12px}
+#tlBox .tl-grid select{width:100%;font-size:16px;background:var(--panel)}
+#tlBox .tl-foot{justify-content:space-between;gap:8px}
+#tlBox .tl-foot button{border:1px solid var(--line);padding:0 14px}
+#tlClear.warn{background:#e03131;color:#fff;border-color:#e03131}
+#tlBox button:disabled,#tlBox input:disabled,#tlBox select:disabled{opacity:.45;cursor:not-allowed}

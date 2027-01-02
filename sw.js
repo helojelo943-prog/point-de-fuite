@@ -1,4 +1,4 @@
-const CACHE = 'pdf-v29';
+const CACHE = 'pdf-v30';
 const ASSETS = [
   './',
   './index.html',
@@ -13,6 +13,7 @@ const ASSETS = [
   './js/tone.js',
   './js/ui-layers.js',
   './js/io.js',
+  './js/timelapse.js',
   './js/app.js'
 ];
 

@@ -30,6 +30,7 @@
 <label><span data-i="open"></span>Ouvrir un projet<input id="fProj" type="file" accept=".json,application/json"></label>
 <button id="bSave" data-i="save">Sauver le projet</button>
 <button id="bExport" data-i="export">Exporter en PNG</button>
+<button id="bTimelapse" data-i="timelapse">Timelapse</button>
 <label><input id="finger" type="checkbox">Dessiner au doigt</label>
 </div>
 <div id="tools" class="float">
@@ -116,6 +117,36 @@
 <label><input id="eGuide" type="checkbox"> Guides (perspective, règle des tiers)</label>
 <div class="row"><button id="eOk" class="on">Exporter</button><button id="eNo">Fermer</button></div>
 <img id="eImg" alt="Image exportée" hidden><small id="eHint" hidden>Appui long sur l'image pour l'enregistrer.</small>
+</div></div>
+<div id="dTl" class="modal" hidden><div class="box" id="tlBox">
+<div class="tl-head"><b>Timelapse</b><span id="tlStats" class="tl-stats">0 image · 0 Ko</span></div>
+<div id="tlPreviewWrap" hidden>
+<canvas id="tlPreview"></canvas>
+<div class="tl-bar-ctrl">
+<button id="tlPlay" aria-label="Lire" title="Lire / Pause">▶</button>
+<input id="tlRange" type="range" min="0" max="0" value="0" aria-label="Position dans le timelapse">
+<span id="tlPos" class="tl-pos">0/0</span>
+</div>
+</div>
+<div class="tl-actions">
+<button id="tlExport" class="on" disabled>Exporter la vidéo</button>
+</div>
+<div id="tlProgWrap" hidden>
+<div class="tl-prog"><div id="tlBarFill"></div></div>
+<small id="tlProgTxt">Préparation…</small>
+</div>
+<details class="tl-opts">
+<summary>Réglages</summary>
+<div class="tl-opts-body">
+<label class="tl-chk"><input id="tlEn" type="checkbox"> Enregistrer automatiquement</label>
+<label class="tl-chk"><input id="tlUndo" type="checkbox" checked> Inclure annuler / rétablir</label>
+<div class="tl-grid">
+<label>Résolution<select id="tlRes"><option value="720">720p</option><option value="1080" selected>1080p</option><option value="1440">1440p</option></select></label>
+<label>Images/s<select id="tlFps"><option value="15">15 fps</option><option value="24">24 fps</option><option value="30" selected>30 fps</option><option value="60">60 fps</option></select></label>
+</div>
+</div>
+</details>
+<div class="row tl-foot"><button id="tlClear" disabled>Effacer</button><button id="tlClose">Fermer</button></div>
 </div></div>
 <div id="loupe" hidden><div id="loupeRing"></div><div id="loupeTxt">#141414</div></div>
 <div id="loupeDot" hidden></div>

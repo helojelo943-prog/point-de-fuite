@@ -22,6 +22,7 @@ export function pushEntry(e) {
     bytes -= entryBytes(S.undo.shift());
   }
   S.rev++;
+  S.cb.tlMark?.(false);
 }
 
 export function pushState(before) {
@@ -51,6 +52,7 @@ export function stepHistory(from, to, key, hooks = {}) {
   if (e.px) toneDirty(e.px, e.x, e.y, e.x + e[key].width, e.y + e[key].height);
   to.push(e);
   S.rev++;
+  S.cb.tlMark?.(true);
   S.adding = S.pending = null;
   S.cb.ui();
   S.cb.dirty();
